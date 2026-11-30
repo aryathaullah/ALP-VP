@@ -1,0 +1,2 @@
+com.example.canibuy
+string app_name

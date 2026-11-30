@@ -1,0 +1,52 @@
+package com.example.canibuy
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import com.example.canibuy.navigation.AddPaymentRoute
+import com.example.canibuy.navigation.AddTransactionRoute
+import com.example.canibuy.navigation.AppNavHost
+import com.example.canibuy.ui.theme.CanIBuyTheme
+import com.example.canibuy.ui.widgets.BottomNavigationBar
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            CanIBuyTheme {
+                val navController = rememberNavController()
+                val backStackEntry by navController.currentBackStackEntryAsState()
+                val currentDestination = backStackEntry?.destination
+
+                val showBottomBar =
+                    currentDestination?.hasRoute<AddTransactionRoute>() != true &&
+                    currentDestination?.hasRoute<AddPaymentRoute>() != true
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (showBottomBar) {
+                            BottomNavigationBar(navController)
+                        }
+                    }
+                ) { innerPadding ->
+                    AppNavHost(
+                        navController = navController,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+}
