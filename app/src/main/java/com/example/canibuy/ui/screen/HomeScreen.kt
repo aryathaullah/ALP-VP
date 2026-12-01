@@ -1,7 +1,10 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,8 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -30,13 +32,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,9 +48,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.canibuy.ui.theme.BackgroundLight
-import com.example.canibuy.ui.theme.BluePrimary
+import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.CanIBuyTheme
+import com.example.canibuy.ui.theme.CardWhite
+import com.example.canibuy.ui.theme.DividerLight
+import com.example.canibuy.ui.theme.EmeraldDark
+import com.example.canibuy.ui.theme.EmeraldPrimary
+import com.example.canibuy.ui.theme.GreenSoftBg
 import com.example.canibuy.ui.theme.GreenSuccess
+import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.LimeSoft
+import com.example.canibuy.ui.theme.SurfaceStone
+import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.HomeUiState
 import com.example.canibuy.viewmodel.HomeViewModel
@@ -55,6 +68,7 @@ import com.example.canibuy.viewmodel.HomeViewModel
 fun HomeScreen(
     onAddTransactionClick: () -> Unit,
     onUpcomingClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {},
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,7 +79,8 @@ fun HomeScreen(
         onItemPriceChange = viewModel::onItemPriceChange,
         onCheckPurchase = viewModel::onCheckPurchase,
         onAddTransactionClick = onAddTransactionClick,
-        onUpcomingClick = onUpcomingClick
+        onUpcomingClick = onUpcomingClick,
+        onNotificationsClick = onNotificationsClick
     )
 }
 
@@ -76,12 +91,13 @@ fun HomeContent(
     onItemPriceChange: (String) -> Unit,
     onCheckPurchase: () -> Unit,
     onAddTransactionClick: () -> Unit,
-    onUpcomingClick: () -> Unit
+    onUpcomingClick: () -> Unit,
+    onNotificationsClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight)
+            .background(BackgroundAlabaster)
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -91,57 +107,123 @@ fun HomeContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Good morning, ${uiState.userName} 👋", style = MaterialTheme.typography.titleLarge)
-                Text("Let's check your money today.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Good morning, ${uiState.userName} 👋",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary
+                )
+                Text(
+                    "Let's make smarter money decisions today.",
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
-            IconButton(onClick = { }) {
-                Icon(Icons.Filled.NotificationsNone, contentDescription = "Notifications")
-            }
-            androidx.compose.foundation.layout.Box(
+            IconButton(
+                onClick = onNotificationsClick,
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE3E8FF)),
+                    .background(CardWhite)
+                    .border(1.dp, DividerLight, CircleShape)
+            ) {
+                Icon(
+                    Icons.Filled.NotificationsNone,
+                    contentDescription = "Notifications",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(modifier = Modifier.size(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(EmeraldPrimary),
                 contentAlignment = Alignment.Center
             ) {
-                Text("A", color = BluePrimary, fontWeight = FontWeight.Bold)
+                Text("A", color = LimeAccent, fontWeight = FontWeight.Bold)
             }
         }
 
+        // Hero Balance Card (Deep Forest Emerald + Electric Lime)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text("AVAILABLE BALANCE", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(EmeraldPrimary, EmeraldDark)
+                        )
+                    )
+                    .padding(20.dp)
+            ) {
+                Text(
+                    "AVAILABLE BALANCE",
+                    color = LimeSoft,
+                    style = MaterialTheme.typography.labelSmall
+                )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(uiState.availableBalance, style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    uiState.availableBalance,
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium
+                )
                 Spacer(modifier = Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = BluePrimary, modifier = Modifier.size(18.dp))
-                    Text("  Next allowance: ${uiState.nextAllowance}", style = MaterialTheme.typography.bodyMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        contentDescription = null,
+                        tint = LimeAccent,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Text(
+                        "  Next allowance: ${uiState.nextAllowance}",
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Spacer(modifier = Modifier.weight(1f))
-                    Text(uiState.daysRemaining, color = BluePrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Surface(
+                        color = LimeAccent,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            uiState.daysRemaining,
+                            color = EmeraldDark,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
 
+        // Can I Buy This? Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFFE9ECFF)),
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(GreenSoftBg),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.Wallet, contentDescription = null, tint = BluePrimary)
+                        Icon(Icons.Filled.Wallet, contentDescription = null, tint = EmeraldPrimary)
                     }
                     Column(modifier = Modifier.padding(start = 10.dp).weight(1f)) {
                         Text("Can I Buy This?", style = MaterialTheme.typography.titleLarge)
@@ -154,7 +236,11 @@ fun HomeContent(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("What do you want to buy?") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = DividerLight
+                    )
                 )
                 OutlinedTextField(
                     value = uiState.itemPrice,
@@ -163,37 +249,52 @@ fun HomeContent(
                     label = { Text("Price (Rp)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = EmeraldPrimary,
+                        unfocusedBorderColor = DividerLight
+                    )
                 )
                 Button(
                     onClick = onCheckPurchase,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Text("Check affordability")
+                    Text("Check affordability", style = MaterialTheme.typography.titleMedium, color = Color.White)
                     Spacer(modifier = Modifier.size(8.dp))
-                    Icon(Icons.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 if (uiState.showResult) {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF8F1)),
+                        colors = CardDefaults.cardColors(containerColor = GreenSoftBg),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
-                            Text("SAFE TO BUY · DEMO PREVIEW", color = GreenSuccess, fontWeight = FontWeight.Bold)
-                            Text("This is a sample result screen. Financial calculations are not connected yet.", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "SAFE TO BUY · DEMO PREVIEW",
+                                color = GreenSuccess,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                "This is a sample result screen. Financial calculations are not connected yet.",
+                                color = TextPrimary,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                 }
             }
         }
 
+        // Daily Health Metrics
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, DividerLight)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("SAFE TO SPEND TODAY", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -204,20 +305,23 @@ fun HomeContent(
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, DividerLight)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("DAYS LEFT", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(uiState.daysRemaining, style = MaterialTheme.typography.titleLarge)
+                    Text(uiState.daysRemaining, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                 }
             }
         }
 
+        // Upcoming Payment Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
             onClick = onUpcomingClick
         ) {
             Row(
@@ -227,25 +331,54 @@ fun HomeContent(
                 Column(modifier = Modifier.weight(1f)) {
                     Text("UPCOMING PAYMENT", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(5.dp))
-                    Text(uiState.upcomingTitle, style = MaterialTheme.typography.titleMedium)
+                    Text(uiState.upcomingTitle, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     Text(uiState.upcomingAmount, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
-                Icon(Icons.Filled.ArrowForward, contentDescription = "See upcoming payments", tint = BluePrimary)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(SurfaceStone),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = "See upcoming payments",
+                        tint = EmeraldPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
+        // AI Money Insight Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFEEF0FF))
+            colors = CardDefaults.cardColors(containerColor = SurfaceStone),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = BluePrimary)
-                Column(modifier = Modifier.padding(start = 10.dp)) {
-                    Text("Money Insight", fontWeight = FontWeight.SemiBold)
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(EmeraldPrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = LimeAccent,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    Text("AI MONEY INSIGHT", color = EmeraldPrimary, style = MaterialTheme.typography.labelSmall)
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         "Your spending is slightly higher than usual. Try keeping a little more money for the next few days.",
-                        color = TextSecondary,
+                        color = TextPrimary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -257,12 +390,14 @@ fun HomeContent(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun HomeContentPreview() {
-    HomeContent(
-        uiState = HomeUiState(),
-        onItemNameChange = {},
-        onItemPriceChange = {},
-        onCheckPurchase = {},
-        onAddTransactionClick = {},
-        onUpcomingClick = {}
-    )
+    CanIBuyTheme {
+        HomeContent(
+            uiState = HomeUiState(),
+            onItemNameChange = {},
+            onItemPriceChange = {},
+            onCheckPurchase = {},
+            onAddTransactionClick = {},
+            onUpcomingClick = {}
+        )
+    }
 }

@@ -19,3 +19,6 @@ object AddTransactionRoute
 
 @Serializable
 object AddPaymentRoute
+
+@Serializable
+object NotificationDemoRoute
