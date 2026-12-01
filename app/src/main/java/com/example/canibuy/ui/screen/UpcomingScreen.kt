@@ -1,48 +1,30 @@
 package com.example.canibuy.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.canibuy.data.CanIBuySampleData
 import com.example.canibuy.model.UpcomingPayment
-import com.example.canibuy.ui.theme.BackgroundLight
-import com.example.canibuy.ui.theme.BluePrimary
-import com.example.canibuy.ui.theme.TextSecondary
+import com.example.canibuy.ui.theme.*
 import com.example.canibuy.viewmodel.UpcomingUiState
 import com.example.canibuy.viewmodel.UpcomingViewModel
 
@@ -52,13 +34,28 @@ fun UpcomingScreen(
     viewModel: UpcomingViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    UpcomingContent(uiState = uiState, onAddPaymentClick = onAddPaymentClick)
+    UpcomingContent(
+        uiState = uiState,
+        onAddPaymentClick = onAddPaymentClick,
+        onEditClick = viewModel::onEditClick,
+        onDismissEdit = viewModel::onDismissEdit,
+        onConfirmEdit = viewModel::onConfirmEdit,
+        onDeleteClick = viewModel::onDeleteClick,
+        onDismissDelete = viewModel::onDismissDelete,
+        onConfirmDelete = viewModel::onConfirmDelete
+    )
 }
 
 @Composable
 fun UpcomingContent(
     uiState: UpcomingUiState,
-    onAddPaymentClick: () -> Unit
+    onAddPaymentClick: () -> Unit,
+    onEditClick: (UpcomingPayment) -> Unit,
+    onDismissEdit: () -> Unit,
+    onConfirmEdit: (Int, String, String, String, String, String) -> Unit,
+    onDeleteClick: (UpcomingPayment) -> Unit,
+    onDismissDelete: () -> Unit,
+    onConfirmDelete: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -92,7 +89,7 @@ fun UpcomingContent(
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = BluePrimary, modifier = Modifier.size(30.dp))
                 Column(modifier = Modifier.padding(start = 12.dp)) {
                     Text("Next 30 days", fontWeight = FontWeight.SemiBold)
-                    Text("4 payments · Rp1.505.000", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                    Text(uiState.totalSummaryText, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -104,19 +101,63 @@ fun UpcomingContent(
             colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-                uiState.payments.forEachIndexed { index, payment ->
-                    PaymentRow(payment)
-                    if (index != uiState.payments.lastIndex) {
-                        androidx.compose.material3.HorizontalDivider(color = Color(0xFFF0F1F5))
+                if (uiState.payments.isEmpty()) {
+                    Text(
+                        "No upcoming payments yet. Tap + Add to create one.",
+                        modifier = Modifier.padding(16.dp),
+                        color = TextSecondary
+                    )
+                } else {
+                    uiState.payments.forEachIndexed { index, payment ->
+                        PaymentRow(
+                            payment = payment,
+                            onEditClick = { onEditClick(payment) },
+                            onDeleteClick = { onDeleteClick(payment) }
+                        )
+                        if (index != uiState.payments.lastIndex) {
+                            HorizontalDivider(color = Color(0xFFF0F1F5))
+                        }
                     }
                 }
             }
         }
     }
+
+    // Dialog Edit Payment (UPDATE)
+    uiState.editingPayment?.let { payment ->
+        EditPaymentDialog(
+            payment = payment,
+            onDismiss = onDismissEdit,
+            onSave = { title, amount, date, status, iconName ->
+                onConfirmEdit(payment.id, title, amount, date, status, iconName)
+            }
+        )
+    }
+
+    // Dialog Konfirmasi Hapus (DELETE)
+    uiState.deletingPayment?.let { payment ->
+        AlertDialog(
+            onDismissRequest = onDismissDelete,
+            title = { Text("Delete payment?") },
+            text = { Text("Are you sure you want to remove \"${payment.title}\" (${payment.amount})?") },
+            confirmButton = {
+                TextButton(onClick = onConfirmDelete) {
+                    Text("Delete", color = RedExpense, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissDelete) { Text("Cancel") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun PaymentRow(payment: UpcomingPayment) {
+private fun PaymentRow(
+    payment: UpcomingPayment,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
     val icon = when (payment.iconName) {
         "home" -> Icons.Filled.Home
         "wifi" -> Icons.Filled.Wifi
@@ -125,10 +166,13 @@ private fun PaymentRow(payment: UpcomingPayment) {
     }
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onEditClick() }
+            .padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.foundation.layout.Box(
+        Box(
             modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFFF0F2FF)),
             contentAlignment = Alignment.Center
         ) {
@@ -140,12 +184,89 @@ private fun PaymentRow(payment: UpcomingPayment) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(payment.status, color = BluePrimary, style = MaterialTheme.typography.labelSmall)
         }
-        Text(payment.amount, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+        Column(horizontalAlignment = Alignment.End) {
+            Text(payment.amount, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+            Row {
+                IconButton(onClick = onEditClick, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.Edit, contentDescription = "Edit", tint = TextSecondary, modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = onDeleteClick, modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Filled.DeleteOutline, contentDescription = "Delete", tint = RedExpense, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
     }
 }
 
+@Composable
+private fun EditPaymentDialog(
+    payment: UpcomingPayment,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String) -> Unit
+) {
+    var title by remember { mutableStateOf(payment.title) }
+    var amount by remember { mutableStateOf(payment.amount.filter { it.isDigit() }) }
+    var date by remember { mutableStateOf(payment.date) }
+    var status by remember { mutableStateOf(payment.status) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit payment") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Payment name") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { c -> c.isDigit() } },
+                    label = { Text("Amount (Rp)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it },
+                    label = { Text("Due date") },
+                    singleLine = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Planned", "Confirmed", "Paid").forEach { item ->
+                        FilterChip(
+                            selected = status == item,
+                            onClick = { status = item },
+                            label = { Text(item) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(title, amount, date, status, payment.iconName) }) {
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun UpcomingContentPreview() {
-    UpcomingContent(UpcomingUiState(), {})
+    UpcomingContent(
+        uiState = UpcomingUiState(
+            payments = CanIBuySampleData.upcomingPayments
+        ),
+        onAddPaymentClick = {},
+        onEditClick = {},
+        onDismissEdit = {},
+        onConfirmEdit = { _, _, _, _, _, _ -> },
+        onDeleteClick = {},
+        onDismissDelete = {},
+        onConfirmDelete = {}
+    )
 }

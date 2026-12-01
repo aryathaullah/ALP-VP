@@ -1,27 +1,14 @@
 package com.example.canibuy.ui.screen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.canibuy.ui.theme.BackgroundLight
 import com.example.canibuy.ui.theme.BluePrimary
+import com.example.canibuy.ui.theme.RedExpense
 import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.AddPaymentUiState
 import com.example.canibuy.viewmodel.AddPaymentViewModel
@@ -49,10 +37,10 @@ fun AddPaymentScreen(
         onNameChange = viewModel::onNameChange,
         onAmountChange = viewModel::onAmountChange,
         onDateChange = viewModel::onDateChange,
-        onSaveClick = viewModel::onSaveClick,
-        onCloseMessage = viewModel::onCloseMessage,
-        onCancel = onCancel,
-        onFinish = onFinish
+        onStatusChange = viewModel::onStatusChange,
+        onIconChange = viewModel::onIconChange,
+        onSaveClick = { viewModel.onSaveClick(onFinish) },
+        onCancel = onCancel
     )
 }
 
@@ -62,10 +50,10 @@ fun AddPaymentContent(
     onNameChange: (String) -> Unit,
     onAmountChange: (String) -> Unit,
     onDateChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
+    onIconChange: (String) -> Unit,
     onSaveClick: () -> Unit,
-    onCloseMessage: () -> Unit,
-    onCancel: () -> Unit,
-    onFinish: () -> Unit
+    onCancel: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -82,6 +70,7 @@ fun AddPaymentContent(
             Text("Add payment", style = MaterialTheme.typography.headlineSmall)
         }
         Text("Add a bill or expense you need to remember.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+
         OutlinedTextField(
             value = uiState.name,
             onValueChange = onNameChange,
@@ -109,30 +98,41 @@ fun AddPaymentContent(
             singleLine = true,
             shape = RoundedCornerShape(14.dp)
         )
+
+        Text("Status", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Planned", "Confirmed").forEach { status ->
+                FilterChip(
+                    selected = uiState.status == status,
+                    onClick = { onStatusChange(status) },
+                    label = { Text(status) }
+                )
+            }
+        }
+
+        Text("Category Icon", style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("home" to "Home", "wifi" to "Internet", "school" to "School", "music" to "Other").forEach { (key, label) ->
+                FilterChip(
+                    selected = uiState.iconName == key,
+                    onClick = { onIconChange(key) },
+                    label = { Text(label) }
+                )
+            }
+        }
+
+        if (uiState.errorMessage != null) {
+            Text(uiState.errorMessage, color = RedExpense, style = MaterialTheme.typography.bodyMedium)
+        }
+
         Button(
             onClick = onSaveClick,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
         ) {
             Text("Save payment")
         }
-        Text(
-            "This is a static UI prototype. Payment details will not be stored.",
-            color = TextSecondary,
-            style = MaterialTheme.typography.labelSmall
-        )
-    }
-
-    if (uiState.showPreviewMessage) {
-        AlertDialog(
-            onDismissRequest = onCloseMessage,
-            title = { Text("UI preview only") },
-            text = { Text("The payment form is ready for the design prototype, but saving has not been connected.") },
-            confirmButton = {
-                TextButton(onClick = onFinish) { Text("Got it") }
-            }
-        )
     }
 }
 
@@ -140,13 +140,19 @@ fun AddPaymentContent(
 @Composable
 fun AddPaymentContentPreview() {
     AddPaymentContent(
-        uiState = AddPaymentUiState(),
+        uiState = AddPaymentUiState(
+            name = "Internet Bill",
+            amount = "150000",
+            dueDate = "12 Dec 2026",
+            status = "Confirmed",
+            iconName = "wifi"
+        ),
         onNameChange = {},
         onAmountChange = {},
         onDateChange = {},
+        onStatusChange = {},
+        onIconChange = {},
         onSaveClick = {},
-        onCloseMessage = {},
-        onCancel = {},
-        onFinish = {}
+        onCancel = {}
     )
 }
