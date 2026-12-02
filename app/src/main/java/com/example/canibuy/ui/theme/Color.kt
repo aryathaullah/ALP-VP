@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 // Brand & Surfaces (Emerald + Warm Alabaster + Electric Lime)
 val EmeraldPrimary = Color(0xFF0E4B35)
 val EmeraldDark = Color(0xFF093525)
+val EmeraldLight = Color(0xFF2E8B62)
 val LimeAccent = Color(0xFFA3E635)
 val LimeSoft = Color(0xFFDDF7A6)
 

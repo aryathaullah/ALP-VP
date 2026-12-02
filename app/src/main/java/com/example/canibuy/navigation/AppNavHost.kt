@@ -34,6 +34,9 @@ fun AppNavHost(
                 },
                 onNotificationsClick = {
                     navController.navigate(NotificationDemoRoute) { launchSingleTop = true }
+                },
+                onHistoryClick = {
+                    navController.navigate(ActivityRoute) { launchSingleTop = true }
                 }
             )
         }
