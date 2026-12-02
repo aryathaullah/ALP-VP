@@ -1,6 +1,8 @@
 package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.example.canibuy.data.CanIBuySampleData
+import com.example.canibuy.model.UpcomingPayment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +15,7 @@ data class HomeUiState(
     val safeToSpend: String = "Rp85.000",
     val upcomingTitle: String = "Rent / Kos",
     val upcomingAmount: String = "Rp800.000",
+    val upcomingPayments: List<UpcomingPayment> = CanIBuySampleData.upcomingPayments,
     val itemName: String = "",
     val itemPrice: String = "",
     val showResult: Boolean = false
