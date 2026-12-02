@@ -1,7 +1,9 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +24,11 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Wallet
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,103 +41,126 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.canibuy.ui.theme.BackgroundLight
-import com.example.canibuy.ui.theme.BluePrimary
+import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.CanIBuyTheme
+import com.example.canibuy.ui.theme.CardWhite
+import com.example.canibuy.ui.theme.DividerLight
+import com.example.canibuy.ui.theme.EmeraldPrimary
+import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.SurfaceStone
+import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.ProfileUiState
 import com.example.canibuy.viewmodel.ProfileViewModel
 
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel = viewModel()) {
+fun ProfileScreen(
+    onNotificationDemoClick: () -> Unit = {},
+    viewModel: ProfileViewModel = viewModel()
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     ProfileContent(
         uiState = uiState,
-        onNotificationChange = viewModel::onNotificationChange
+        onNotificationChange = viewModel::onNotificationChange,
+        onNotificationDemoClick = onNotificationDemoClick
     )
 }
 
 @Composable
 fun ProfileContent(
     uiState: ProfileUiState,
-    onNotificationChange: (Boolean) -> Unit
+    onNotificationChange: (Boolean) -> Unit,
+    onNotificationDemoClick: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight)
+            .background(BackgroundAlabaster)
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Profile", style = MaterialTheme.typography.headlineSmall)
+        Text("Profile", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.size(62.dp).clip(CircleShape).background(Color(0xFFE5E9FF)),
+                Box(
+                    modifier = Modifier.size(60.dp).clip(CircleShape).background(EmeraldPrimary),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("A", color = BluePrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("A", color = LimeAccent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 }
                 Column(modifier = Modifier.padding(start = 14.dp)) {
-                    Text(uiState.name, style = MaterialTheme.typography.titleLarge)
+                    Text(uiState.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     Text(uiState.email, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
 
-        Text("Financial settings", style = MaterialTheme.typography.titleMedium)
+        Text("Financial settings", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.CurrencyExchange, contentDescription = null, tint = BluePrimary) },
+                    icon = { Icon(Icons.Filled.CurrencyExchange, contentDescription = null, tint = EmeraldPrimary) },
                     title = "Currency",
                     value = uiState.currency
                 )
-                androidx.compose.material3.HorizontalDivider(color = Color(0xFFF0F1F5))
+                HorizontalDivider(color = DividerLight)
                 ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.Wallet, contentDescription = null, tint = BluePrimary) },
+                    icon = { Icon(Icons.Filled.Wallet, contentDescription = null, tint = EmeraldPrimary) },
                     title = "Allowance cycle",
                     value = uiState.allowanceCycle
                 )
-                androidx.compose.material3.HorizontalDivider(color = Color(0xFFF0F1F5))
+                HorizontalDivider(color = DividerLight)
                 ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.Security, contentDescription = null, tint = BluePrimary) },
+                    icon = { Icon(Icons.Filled.Security, contentDescription = null, tint = EmeraldPrimary) },
                     title = "Emergency reserve",
                     value = uiState.emergencyReserve
                 )
             }
         }
 
-        Text("Preferences", style = MaterialTheme.typography.titleMedium)
+        Text("Preferences", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.NotificationsNone, contentDescription = null, tint = BluePrimary)
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(SurfaceStone),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.NotificationsNone, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
+                }
                 Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Notifications", fontWeight = FontWeight.SemiBold)
+                    Text("Notifications", fontWeight = FontWeight.SemiBold, color = TextPrimary)
                     Text("Payment and spending reminders", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
                     checked = uiState.notificationsEnabled,
-                    onCheckedChange = onNotificationChange
+                    onCheckedChange = onNotificationChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = EmeraldPrimary
+                    )
                 )
             }
         }
@@ -141,14 +168,34 @@ fun ProfileContent(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
+            onClick = onNotificationDemoClick
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("About CanIBuy", fontWeight = FontWeight.SemiBold)
+                    Text("Notification Grabber Demo", fontWeight = FontWeight.SemiBold, color = TextPrimary)
+                    Text("Test NotificationListenerService & output table", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("About CanIBuy", fontWeight = FontWeight.SemiBold, color = TextPrimary)
                     Text("Version 1.0 · UI Prototype", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
@@ -168,9 +215,14 @@ private fun ProfileSettingRow(
         modifier = Modifier.fillMaxWidth().padding(vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        icon()
+        Box(
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(SurfaceStone),
+            contentAlignment = Alignment.Center
+        ) {
+            icon()
+        }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Text(value, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
@@ -180,5 +232,7 @@ private fun ProfileSettingRow(
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun ProfileContentPreview() {
-    ProfileContent(ProfileUiState(), {})
+    CanIBuyTheme {
+        ProfileContent(ProfileUiState(), {})
+    }
 }
