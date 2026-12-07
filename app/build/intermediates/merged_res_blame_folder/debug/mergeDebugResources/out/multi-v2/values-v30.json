@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.example.canibuy.app-mergeDebugResources-40:/values-v30/values-v30.xml",
+            "outputFile": "com.example.canibuy.app-mergeDebugResources-41:/values-v30/values-v30.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\Arthevae\\.gradle\\caches\\9.6.0\\transforms\\2c20614bdca687d31e5f245bd2daa44c\\transformed\\material3\\res\\values-v30\\values-v30.xml",
+                    "source": "C:\\Users\\Arthevae\\.gradle\\caches\\9.6.0\\transforms\\8246c9154816fb553b31f176cfd27289\\transformed\\material3\\res\\values-v30\\values-v30.xml",
                     "from": {
                         "startLines": "2",
                         "startColumns": "4",

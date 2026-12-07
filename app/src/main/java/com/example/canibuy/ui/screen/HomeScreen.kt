@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,8 +81,13 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        viewModel.loadBudget()
+    }
+
     HomeContent(
         uiState = uiState,
+        onRetry = viewModel::loadBudget,
         onItemNameChange = viewModel::onItemNameChange,
         onItemPriceChange = viewModel::onItemPriceChange,
         onCheckPurchase = viewModel::onCheckPurchase,
@@ -95,6 +101,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
+    onRetry: () -> Unit = {},
     onItemNameChange: (String) -> Unit,
     onItemPriceChange: (String) -> Unit,
     onCheckPurchase: () -> Unit,
@@ -152,19 +159,32 @@ fun HomeContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    "Money insight",
+                    "Prediction",
                     color = TextPrimary,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
                 Text(
-                    "Your spending is slightly higher than usual. Try keeping a little more money for the next few days.",
+                    predictionText(uiState),
                     color = TextSecondary,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontSize = 15.sp,
                     lineHeight = 22.sp
                 )
+                if (uiState.errorMessage != null) {
+                    Text(
+                        "Try again",
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onRetry)
+                            .padding(vertical = 4.dp),
+                        color = EmeraldPrimary,
+                        fontFamily = PlusJakartaSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                }
             }
         }
     }
@@ -336,7 +356,7 @@ private fun CanIBuyStack(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Check affordability",
+                    if (uiState.isChecking) "Checking..." else "Check affordability",
                     color = EmeraldDark,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -369,14 +389,14 @@ private fun CanIBuyStack(
                     )
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(
-                            "Safe to buy",
+                            uiState.resultTitle,
                             color = Color.White,
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
                         Text(
-                            "Demo preview. Calculations aren't connected yet.",
+                            uiState.resultMessage,
                             color = Color.White.copy(alpha = 0.7f),
                             fontFamily = PlusJakartaSansFontFamily,
                             fontSize = 12.sp
@@ -416,6 +436,15 @@ private fun GlassField(
             unfocusedIndicatorColor = Color.Transparent
         )
     )
+}
+
+private fun predictionText(uiState: HomeUiState): String {
+    return when {
+        uiState.errorMessage != null -> uiState.errorMessage
+        uiState.isLoading -> "Calculating your budget..."
+        uiState.isOnTrack -> "At your usual pace, you'll still have ${uiState.projectedEndBalance} left when your allowance arrives on ${uiState.nextAllowance}."
+        else -> "At your usual pace, you'll be ${uiState.projectedEndBalance} short before your allowance on ${uiState.nextAllowance}. Try spending a little less each day."
+    }
 }
 
 private fun paymentIcon(payment: UpcomingPayment): ImageVector = when (payment.iconName) {

@@ -16,10 +16,15 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "BASE_URL", "\"http://localhost:3000/\"")
+        buildConfigField("String", "DEMO_EMAIL", "\"demo@canibuy.app\"")
+        buildConfigField("String", "DEMO_PASSWORD", "\"canibuy-demo\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -42,6 +47,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
     implementation("androidx.compose.material:material-icons-extended")
 
     testImplementation(libs.junit)
