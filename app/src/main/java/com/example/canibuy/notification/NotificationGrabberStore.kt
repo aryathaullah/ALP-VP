@@ -16,7 +16,8 @@ data class CapturedNotification(
     val text: String,
     val subText: String,
     val postTimeFormatted: String,
-    val eventType: String
+    val eventType: String,
+    val parsed: ParsedBankTransaction? = null
 )
 
 object NotificationGrabberStore {
@@ -58,14 +59,18 @@ object NotificationGrabberStore {
         val normalText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
 
+        val resolvedText = (bigText ?: normalText).orEmpty()
+        val parsed = BcaNotificationParser.parse(packageName, title, resolvedText, subText)
+
         return CapturedNotification(
             key = key,
             packageName = packageName,
             title = title.ifBlank { "(no title)" },
-            text = (bigText ?: normalText).orEmpty().ifBlank { "(no body text)" },
+            text = resolvedText.ifBlank { "(no body text)" },
             subText = subText,
             postTimeFormatted = timeFormatter.format(Date(postTime)),
-            eventType = eventType
+            eventType = eventType,
+            parsed = parsed
         )
     }
 }

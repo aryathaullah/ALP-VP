@@ -27,7 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -56,9 +56,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.canibuy.notification.BcaNotificationParser
 import com.example.canibuy.notification.CanIBuyNotificationListener
 import com.example.canibuy.notification.CapturedNotification
 import com.example.canibuy.notification.NotificationGrabberStore
+import com.example.canibuy.notification.ParsedBankTransaction
+import com.example.canibuy.notification.TransactionDirection
 import com.example.canibuy.notification.TestNotificationSender
 import com.example.canibuy.ui.theme.BackgroundAlabaster
 import com.example.canibuy.ui.theme.CanIBuyTheme
@@ -76,6 +79,9 @@ import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.ui.theme.YellowSoftBg
 import com.example.canibuy.ui.theme.YellowWarning
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun NotificationDemoScreen(
@@ -238,7 +244,7 @@ fun NotificationDemoContent(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
                 ) {
-                    Icon(Icons.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Send Test Notification", style = MaterialTheme.typography.titleMedium, color = Color.White)
                 }
@@ -433,8 +439,98 @@ private fun CapturedNotificationRow(item: CapturedNotification) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (item.parsed != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ParsedTransactionPanel(item.parsed, fallbackTime = item.postTimeFormatted)
+            }
         }
     }
+}
+
+@Composable
+private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: String) {
+    val (amountColor, sign, directionLabel) = when (parsed.direction) {
+        TransactionDirection.INCOME -> Triple(GreenSuccess, "+", "Income")
+        TransactionDirection.EXPENSE -> Triple(RedExpense, "-", "Expense")
+        TransactionDirection.UNKNOWN -> Triple(TextPrimary, "", "Unknown")
+    }
+    val dateText = formatParsedDate(parsed.date, parsed.time) ?: "Notif time $fallbackTime"
+
+    Surface(
+        color = SurfaceStone,
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    when {
+                        parsed.matchedMyBcaTemplate -> "PARSED · myBCA TEMPLATE"
+                        parsed.isFromBca -> "PARSED · BCA"
+                        else -> "PARSED"
+                    },
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.weight(1f)
+                )
+                ParsedChip(directionLabel, amountColor)
+                Spacer(modifier = Modifier.width(4.dp))
+                ParsedChip(parsed.type.label, EmeraldPrimary)
+            }
+            Text(
+                sign + BcaNotificationParser.formatRupiah(parsed.amount),
+                color = amountColor,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (parsed.transactionLabel != null) {
+                ParsedField("Jenis", parsed.transactionLabel)
+            }
+            ParsedField("Counterparty", parsed.counterparty ?: "-")
+            if (parsed.accountNumber != null) {
+                ParsedField("To account", parsed.accountNumber)
+            }
+            ParsedField("Date", dateText)
+            if (parsed.balanceAfter != null) {
+                ParsedField("Balance after", BcaNotificationParser.formatRupiah(parsed.balanceAfter))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParsedChip(label: String, color: Color) {
+    Surface(color = CardWhite, shape = RoundedCornerShape(50), border = BorderStroke(1.dp, DividerLight)) {
+        Text(
+            label,
+            color = color,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun ParsedField(label: String, value: String) {
+    Row {
+        Text(label, color = TextSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(96.dp))
+        Text(
+            value,
+            color = TextPrimary,
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun formatParsedDate(date: LocalDate?, time: LocalTime?): String? {
+    val d = date?.format(DateTimeFormatter.ofPattern("dd MMM yyyy"))
+    val t = time?.format(DateTimeFormatter.ofPattern("HH:mm"))
+    return listOfNotNull(d, t).joinToString(" ").ifBlank { null }
 }
 
 @Preview(showBackground = true, showSystemUi = true)
@@ -451,6 +547,20 @@ fun NotificationDemoContentPreview() {
                     subText = "E-Wallet",
                     postTimeFormatted = "22:20:15",
                     eventType = "Posted"
+                ),
+                CapturedNotification(
+                    key = "2",
+                    packageName = "com.bca.mybca.omni.android",
+                    title = "myBCA",
+                    text = "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada 07/12/2026 14:32:10.",
+                    subText = "myBCA",
+                    postTimeFormatted = "14:32:11",
+                    eventType = "Posted",
+                    parsed = BcaNotificationParser.parse(
+                        "com.bca.mybca.omni.android",
+                        "myBCA",
+                        "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada 07/12/2026 14:32:10."
+                    )
                 )
             ),
             canPost = true,
