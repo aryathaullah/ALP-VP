@@ -44,7 +44,7 @@
 
 ## 3. Typography (`ui/theme/Type.kt`)
 
-- **Font Family:** **Plus Jakarta Sans** (loaded via `androidx.compose.ui:ui-text-google-fonts` in `Type.kt` with `res/values/font_certs.xml`).
+- **Font Family:** **Plus Jakarta Sans** (bundled `.ttf` files in `res/font/`, Regular/Medium/SemiBold/Bold, wired in `Type.kt`).
 - **Tabular Numerals:** `headlineMedium` and `headlineSmall` use `fontFeatureSettings = "tnum"` so `Rp` amounts align cleanly.
 - **Type Scale & Conventions:**
   - **Hero Balances (`headlineMedium`):** `30.sp`, `Bold`, `-0.8.sp` letter spacing.

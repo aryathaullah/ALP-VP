@@ -20,7 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -211,7 +211,7 @@ private fun TransactionRow(transaction: Transaction) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                if (transaction.isIncome) Icons.Filled.ArrowDownward else Icons.Filled.ReceiptLong,
+                if (transaction.isIncome) Icons.Filled.ArrowDownward else Icons.AutoMirrored.Filled.ReceiptLong,
                 contentDescription = null,
                 tint = if (transaction.isIncome) GreenSuccess else EmeraldPrimary,
                 modifier = Modifier.size(20.dp)

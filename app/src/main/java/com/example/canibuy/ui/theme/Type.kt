@@ -2,26 +2,19 @@ package com.example.canibuy.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.Font
-import androidx.compose.ui.text.googlefonts.GoogleFont
 import androidx.compose.ui.unit.sp
 import com.example.canibuy.R
 
-private val googleFontProvider = GoogleFont.Provider(
-    providerAuthority = "com.google.android.gms.fonts",
-    providerPackage = "com.google.android.gms",
-    certificates = R.array.com_google_android_gms_fonts_certs
-)
-
-private val plusJakartaSansGoogleFont = GoogleFont("Plus Jakarta Sans")
-
+// Plus Jakarta Sans is bundled in res/font (OFL licensed, from github.com/tokotype/PlusJakartaSans),
+// so it works offline and on devices without Google Play Services.
 val PlusJakartaSansFontFamily = FontFamily(
-    Font(googleFont = plusJakartaSansGoogleFont, fontProvider = googleFontProvider, weight = FontWeight.Normal),
-    Font(googleFont = plusJakartaSansGoogleFont, fontProvider = googleFontProvider, weight = FontWeight.Medium),
-    Font(googleFont = plusJakartaSansGoogleFont, fontProvider = googleFontProvider, weight = FontWeight.SemiBold),
-    Font(googleFont = plusJakartaSansGoogleFont, fontProvider = googleFontProvider, weight = FontWeight.Bold)
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold)
 )
 
 val CanIBuyTypography = Typography(

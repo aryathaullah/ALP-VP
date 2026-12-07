@@ -9,7 +9,9 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.example.canibuy.R
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 object TestNotificationSender {
     private const val CHANNEL_ID = "canibuy_grabber_demo"
@@ -21,28 +23,66 @@ object TestNotificationSender {
         val subText: String
     )
 
-    private val samples = listOf(
-        SampleAlert(
-            title = "GoPay · Payment Successful",
-            body = "You paid Rp28.000 at Kopi Kenangan via QRIS.",
-            subText = "E-Wallet"
-        ),
-        SampleAlert(
-            title = "BCA Mobile · m-Transfer",
-            body = "Transfer Rp150.000 to Kos Ibu Sari succeeded.",
-            subText = "Bank"
-        ),
-        SampleAlert(
-            title = "ShopeePay · Checkout",
-            body = "Order #SP-9021 paid Rp89.500. Balance left: Rp410.500.",
-            subText = "Shopping"
-        ),
-        SampleAlert(
-            title = "GrabFood · Receipt",
-            body = "Paid Rp42.000 for Ayam Geprek + delivery.",
-            subText = "Food & Drink"
+    /**
+     * myBCA-style samples first (these exercise [BcaNotificationParser]), then a few e-wallet ones.
+     * Dates are generated from "now" so the parsed date looks realistic.
+     */
+    private fun buildSamples(): List<SampleAlert> {
+        val now = Date()
+        val date = SimpleDateFormat("dd/MM/yyyy", Locale.US).format(now)
+        val time = SimpleDateFormat("HH:mm:ss", Locale.US).format(now)
+        val textDate = SimpleDateFormat("dd", Locale.US).format(now) + " " +
+            listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des")[
+                SimpleDateFormat("M", Locale.US).format(now).toInt() - 1
+            ] + " " + SimpleDateFormat("yyyy", Locale.US).format(now)
+        val dottedTime = SimpleDateFormat("HH.mm", Locale.US).format(now)
+
+        // Official myBCA templates (bca.co.id):
+        //   Dana masuk sebesar Rp[Nominal] ke rekening [XXXX] dari [Nama Pengirim] pada [Tanggal & Jam].
+        //   Transaksi [Jenis Transaksi] sebesar Rp[Nominal] ke [Nama Penerima/Merchant] berhasil.
+        return listOf(
+            SampleAlert(
+                title = "myBCA",
+                body = "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada $date $time.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "myBCA",
+                body = "Transaksi QRIS sebesar Rp28.500,00 ke KOPI KENANGAN berhasil.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "myBCA",
+                body = "Transaksi Transfer sebesar Rp150.000,00 ke KOS IBU SARI berhasil.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "myBCA",
+                body = "Transaksi Top Up GoPay sebesar Rp100.000,00 ke GOPAY CUSTOMER berhasil.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "myBCA",
+                body = "Transaksi Pembayaran Tagihan PLN sebesar Rp345.670,00 ke PLN POSTPAID berhasil.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "myBCA",
+                body = "Dana masuk sebesar Rp50.000,00 ke rekening 1234 dari ANDI WIJAYA pada $textDate $dottedTime WIB.",
+                subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "GoPay · Payment Successful",
+                body = "You paid Rp28.000 at Kopi Kenangan via QRIS.",
+                subText = "E-Wallet"
+            ),
+            SampleAlert(
+                title = "ShopeePay · Checkout",
+                body = "Order #SP-9021 paid Rp89.500. Balance left: Rp410.500.",
+                subText = "Shopping"
+            )
         )
-    )
+    }
 
     private var nextIndex = 0
     private var nextNotificationId = 1001
@@ -71,6 +111,7 @@ object TestNotificationSender {
         }
         manager.createNotificationChannel(channel)
 
+        val samples = buildSamples()
         val sample = samples[nextIndex % samples.size]
         nextIndex++
 
