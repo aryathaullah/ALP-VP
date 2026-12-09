@@ -5,13 +5,25 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val CanIBuyColorScheme = lightColorScheme(
-    primary = BluePrimary,
-    secondary = BlueDark,
-    background = BackgroundLight,
-    surface = CardWhite,
+    primary = EmeraldPrimary,
     onPrimary = CardWhite,
+    primaryContainer = GreenSoftBg,
+    onPrimaryContainer = EmeraldDark,
+    secondary = LimeAccent,
+    onSecondary = TextPrimary,
+    secondaryContainer = SurfaceStone,
+    onSecondaryContainer = TextPrimary,
+    background = BackgroundAlabaster,
     onBackground = TextPrimary,
-    onSurface = TextPrimary
+    surface = CardWhite,
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceStone,
+    onSurfaceVariant = TextSecondary,
+    outline = DividerLight,
+    error = RedExpense,
+    onError = CardWhite,
+    errorContainer = RedSoftBg,
+    onErrorContainer = RedExpense
 )
 
 @Composable

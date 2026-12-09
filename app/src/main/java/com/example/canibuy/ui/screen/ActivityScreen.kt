@@ -1,7 +1,9 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,12 +20,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,10 +43,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.canibuy.model.Transaction
-import com.example.canibuy.ui.theme.BackgroundLight
-import com.example.canibuy.ui.theme.BluePrimary
+import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.CanIBuyTheme
+import com.example.canibuy.ui.theme.CardWhite
+import com.example.canibuy.ui.theme.DividerLight
+import com.example.canibuy.ui.theme.EmeraldPrimary
+import com.example.canibuy.ui.theme.GreenSoftBg
 import com.example.canibuy.ui.theme.GreenSuccess
 import com.example.canibuy.ui.theme.RedExpense
+import com.example.canibuy.ui.theme.RedSoftBg
+import com.example.canibuy.ui.theme.SurfaceStone
+import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.ActivityUiState
 import com.example.canibuy.viewmodel.ActivityViewModel
@@ -69,23 +80,23 @@ fun ActivityContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundLight)
+            .background(BackgroundAlabaster)
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Activity", style = MaterialTheme.typography.headlineSmall)
+                Text("Activity", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
                 Text("Your recent money movement.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             }
             Button(
                 onClick = onAddTransactionClick,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BluePrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(" Add")
+                Text(" Add", color = Color.White)
             }
         }
 
@@ -104,13 +115,25 @@ fun ActivityContent(
             )
         }
 
-        Text("Transactions", style = MaterialTheme.typography.titleLarge)
+        Text("Transactions", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Income", "Expense").forEach { filter ->
                 FilterChip(
                     selected = uiState.selectedFilter == filter,
                     onClick = { onFilterChange(filter) },
-                    label = { Text(filter) }
+                    label = { Text(filter, style = MaterialTheme.typography.labelMedium) },
+                    shape = RoundedCornerShape(50),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = EmeraldPrimary,
+                        selectedLabelColor = Color.White,
+                        containerColor = CardWhite,
+                        labelColor = TextSecondary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = uiState.selectedFilter == filter,
+                        borderColor = DividerLight
+                    )
                 )
             }
         }
@@ -118,13 +141,14 @@ fun ActivityContent(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight)
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp)) {
                 uiState.visibleTransactions.forEachIndexed { index, transaction ->
                     TransactionRow(transaction)
                     if (index != uiState.visibleTransactions.lastIndex) {
-                        androidx.compose.material3.HorizontalDivider(color = Color(0xFFF0F1F5))
+                        HorizontalDivider(color = DividerLight)
                     }
                 }
                 if (uiState.visibleTransactions.isEmpty()) {
@@ -145,20 +169,30 @@ private fun SummaryCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        border = BorderStroke(1.dp, DividerLight)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    if (iconUp) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
-                    contentDescription = null,
-                    tint = if (iconUp) GreenSuccess else RedExpense,
-                    modifier = Modifier.size(17.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(if (iconUp) GreenSoftBg else RedSoftBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        if (iconUp) Icons.Filled.ArrowDownward else Icons.Filled.ArrowUpward,
+                        contentDescription = null,
+                        tint = if (iconUp) GreenSuccess else RedExpense,
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.size(6.dp))
                 Text(title, color = TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(amount, style = MaterialTheme.typography.titleMedium)
+            Text(amount, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         }
     }
 }
@@ -169,18 +203,22 @@ private fun TransactionRow(transaction: Transaction) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        androidx.compose.foundation.layout.Box(
-            modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFF0F2FF)),
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(if (transaction.isIncome) GreenSoftBg else SurfaceStone),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                if (transaction.isIncome) Icons.Filled.ArrowDownward else Icons.Filled.ReceiptLong,
+                if (transaction.isIncome) Icons.Filled.ArrowDownward else Icons.AutoMirrored.Filled.ReceiptLong,
                 contentDescription = null,
-                tint = if (transaction.isIncome) GreenSuccess else BluePrimary
+                tint = if (transaction.isIncome) GreenSuccess else EmeraldPrimary,
+                modifier = Modifier.size(20.dp)
             )
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(transaction.title, fontWeight = FontWeight.SemiBold)
+            Text(transaction.title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
             Text("${transaction.category} · ${transaction.date}", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
         }
         Text(
@@ -195,5 +233,7 @@ private fun TransactionRow(transaction: Transaction) {
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun ActivityContentPreview() {
-    ActivityContent(ActivityUiState(), {}, {})
+    CanIBuyTheme {
+        ActivityContent(ActivityUiState(), {}, {})
+    }
 }

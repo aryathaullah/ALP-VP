@@ -10,6 +10,7 @@ import com.example.canibuy.ui.screen.ActivityScreen
 import com.example.canibuy.ui.screen.AddPaymentScreen
 import com.example.canibuy.ui.screen.AddTransactionScreen
 import com.example.canibuy.ui.screen.HomeScreen
+import com.example.canibuy.ui.screen.NotificationDemoScreen
 import com.example.canibuy.ui.screen.ProfileScreen
 import com.example.canibuy.ui.screen.UpcomingScreen
 
@@ -30,6 +31,12 @@ fun AppNavHost(
                 },
                 onUpcomingClick = {
                     navController.navigate(UpcomingRoute) { launchSingleTop = true }
+                },
+                onNotificationsClick = {
+                    navController.navigate(NotificationDemoRoute) { launchSingleTop = true }
+                },
+                onHistoryClick = {
+                    navController.navigate(ActivityRoute) { launchSingleTop = true }
                 }
             )
         }
@@ -51,7 +58,17 @@ fun AppNavHost(
         }
 
         composable<ProfileRoute> {
-            ProfileScreen()
+            ProfileScreen(
+                onNotificationDemoClick = {
+                    navController.navigate(NotificationDemoRoute) { launchSingleTop = true }
+                }
+            )
+        }
+
+        composable<NotificationDemoRoute> {
+            NotificationDemoScreen(
+                onBack = { navController.popBackStack() }
+            )
         }
 
         composable<AddTransactionRoute> {
