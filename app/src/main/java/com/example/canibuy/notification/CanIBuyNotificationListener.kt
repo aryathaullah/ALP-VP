@@ -5,6 +5,7 @@ import android.content.Context
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.example.canibuy.data.NotificationTransactionSync
 import java.lang.ref.WeakReference
 
 class CanIBuyNotificationListener : NotificationListenerService() {
@@ -12,6 +13,7 @@ class CanIBuyNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         instanceRef = WeakReference(this)
+        NotificationTransactionSync.start(this)
         NotificationGrabberStore.setListenerConnected(true)
         NotificationGrabberStore.recordActiveSnapshot(activeNotifications)
     }

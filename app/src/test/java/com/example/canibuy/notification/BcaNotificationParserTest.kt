@@ -66,6 +66,82 @@ class BcaNotificationParserTest {
         assertEquals(28_000L, r!!.amount)
     }
 
+    // ---- Real myBCA "Catatan Finansial" notifications (captured from a device) ----
+
+    @Test
+    fun realExpenseNotification() {
+        val r = parse("Catatan Finansial", "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja.")!!
+        assertTrue(r.matchedMyBcaTemplate)
+        assertTrue(r.isFromBca)
+        assertEquals(20_000L, r.amount)
+        assertEquals(TransactionDirection.EXPENSE, r.direction)
+        assertEquals(BankTransactionType.PURCHASE, r.type)
+        assertEquals("Belanja", r.category)
+        assertNull(r.counterparty)
+    }
+
+    @Test
+    fun realIncomeNotification() {
+        val r = parse(
+            "Catatan Finansial",
+            "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening."
+        )!!
+        assertTrue(r.matchedMyBcaTemplate)
+        assertEquals(5_000L, r.amount)
+        assertEquals(TransactionDirection.INCOME, r.direction)
+        assertEquals(BankTransactionType.TRANSFER_IN, r.type)
+        assertEquals("Transfer Rekening", r.category)
+        assertEquals("***PAY INTE*****ON", r.counterparty)
+    }
+
+    @Test
+    fun realIncomeNotificationTruncated() {
+        // Collapsed notification text as shown in the shade
+        val r = parse("Catatan Finansial", "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transf...")!!
+        assertEquals(5_000L, r.amount)
+        assertEquals(TransactionDirection.INCOME, r.direction)
+        assertEquals(BankTransactionType.TRANSFER_IN, r.type)
+        assertEquals("Transf", r.category)
+        assertEquals("***PAY INTE*****ON", r.counterparty)
+    }
+
+    @Test
+    fun realFormatOutgoingTransferWithRecipient() {
+        val r = parse("Catatan Finansial", "Pengeluaran sebesar IDR 1,250,000.00 ke ***BUDI SA****O di kategori Transfer Rekening.")!!
+        assertEquals(1_250_000L, r.amount)
+        assertEquals(TransactionDirection.EXPENSE, r.direction)
+        assertEquals(BankTransactionType.TRANSFER_OUT, r.type)
+        assertEquals("***BUDI SA****O", r.counterparty)
+    }
+
+    @Test
+    fun realFormatOtherCategories() {
+        fun typeOf(text: String) = parse("Catatan Finansial", text)!!.type
+        assertEquals(BankTransactionType.BILL_PAYMENT, typeOf("Pengeluaran sebesar IDR 150,000.00 di kategori Tagihan."))
+        assertEquals(BankTransactionType.TOP_UP, typeOf("Pengeluaran sebesar IDR 50,000.00 di kategori Top Up E-Wallet."))
+        assertEquals(BankTransactionType.PURCHASE, typeOf("Pengeluaran sebesar IDR 35,000.00 di kategori Makanan & Minuman."))
+        val salary = parse("Catatan Finansial", "Pemasukan sebesar IDR 3,000,000.00 di kategori Gaji.")!!
+        assertEquals(TransactionDirection.INCOME, salary.direction)
+        assertEquals("Gaji", salary.category)
+    }
+
+    @Test
+    fun realFormatDetectedByPackageEvenWithoutBcaInText() {
+        val r = BcaNotificationParser.parse(
+            "com.bca.mybca.omni.android",
+            "Catatan Finansial",
+            "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
+        )!!
+        assertTrue(r.isFromBca)
+        val fromOtherApp = BcaNotificationParser.parse(
+            "com.example.canibuy",
+            "Catatan Finansial",
+            "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
+        )!!
+        assertFalse(fromOtherApp.isFromBca)
+        assertEquals(20_000L, fromOtherApp.amount)
+    }
+
     // ---- Official myBCA templates (bca.co.id) ----
 
     @Test

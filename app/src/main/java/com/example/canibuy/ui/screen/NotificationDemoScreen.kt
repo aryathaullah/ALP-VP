@@ -468,7 +468,7 @@ private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when {
-                        parsed.matchedMyBcaTemplate -> "PARSED · myBCA TEMPLATE"
+                        parsed.matchedMyBcaTemplate -> "PARSED · myBCA FORMAT"
                         parsed.isFromBca -> "PARSED · BCA"
                         else -> "PARSED"
                     },
@@ -486,6 +486,9 @@ private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: 
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
+            if (parsed.category != null) {
+                ParsedField("Kategori", parsed.category)
+            }
             if (parsed.transactionLabel != null) {
                 ParsedField("Jenis", parsed.transactionLabel)
             }

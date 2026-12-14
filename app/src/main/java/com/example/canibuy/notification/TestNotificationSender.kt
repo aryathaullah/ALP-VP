@@ -37,10 +37,29 @@ object TestNotificationSender {
             ] + " " + SimpleDateFormat("yyyy", Locale.US).format(now)
         val dottedTime = SimpleDateFormat("HH.mm", Locale.US).format(now)
 
-        // Official myBCA templates (bca.co.id):
+        // Real myBCA "Catatan Finansial" notifications (captured from a device):
+        //   Pengeluaran sebesar IDR [Nominal] di kategori [Kategori].
+        //   Pemasukan sebesar IDR [Nominal] dari [Nama, masked] di kategori [Kategori].
+        // followed by the templates published on bca.co.id:
         //   Dana masuk sebesar Rp[Nominal] ke rekening [XXXX] dari [Nama Pengirim] pada [Tanggal & Jam].
         //   Transaksi [Jenis Transaksi] sebesar Rp[Nominal] ke [Nama Penerima/Merchant] berhasil.
         return listOf(
+            SampleAlert(
+                title = "Catatan Finansial",
+                body = "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja.",
+                subText = ""
+            ),
+            SampleAlert(
+                title = "Catatan Finansial",
+                body = "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening.",
+                subText = ""
+            ),
+            SampleAlert(
+                title = "Catatan Finansial",
+                // Guessed: outgoing transfer with a masked recipient (not yet seen on a real device)
+                body = "Pengeluaran sebesar IDR 1,250,000.00 ke ***BUDI SA****O di kategori Transfer Rekening.",
+                subText = ""
+            ),
             SampleAlert(
                 title = "myBCA",
                 body = "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada $date $time.",
@@ -119,7 +138,7 @@ object TestNotificationSender {
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(sample.title)
             .setContentText(sample.body)
-            .setSubText(sample.subText)
+            .setSubText(sample.subText.ifBlank { null })
             .setStyle(NotificationCompat.BigTextStyle().bigText(sample.body))
             .setAutoCancel(true)
             .build()

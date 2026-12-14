@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MusicNote
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.canibuy.model.UpcomingPayment
@@ -55,6 +58,10 @@ import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.EmeraldDark
 import com.example.canibuy.ui.theme.EmeraldLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
+import com.example.canibuy.ui.theme.GreenSoftBg
+import com.example.canibuy.ui.theme.GreenSuccess
+import com.example.canibuy.ui.theme.RedExpense
+import com.example.canibuy.ui.theme.RedSoftBg
 import com.example.canibuy.ui.theme.LimeAccent
 import com.example.canibuy.ui.theme.PlusJakartaSansFontFamily
 import com.example.canibuy.ui.theme.TextPrimary
@@ -67,6 +74,7 @@ import com.example.canibuy.ui.widgets.SectionHeader
 import com.example.canibuy.ui.widgets.amountText
 import com.example.canibuy.viewmodel.HomeUiState
 import com.example.canibuy.viewmodel.HomeViewModel
+import com.example.canibuy.viewmodel.RecentTransactionUi
 
 private val HeroGradient = Brush.verticalGradient(listOf(EmeraldDark, EmeraldPrimary, EmeraldLight))
 
@@ -79,6 +87,12 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Reload income, expense and recent transactions from the backend every time Home is shown.
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
 
     HomeContent(
         uiState = uiState,
@@ -130,6 +144,32 @@ fun HomeContent(
                 PillAction(Icons.Outlined.CalendarMonth, "Upcoming", onUpcomingClick, Modifier.weight(1f))
             }
 
+            CashflowSection(uiState)
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader("Recent transactions", onViewAll = onHistoryClick)
+                if (uiState.recentTransactions.isEmpty()) {
+                    Text(
+                        if (uiState.isCashflowLoading) "Loading…"
+                        else "No transactions yet. They show up here when a myBCA notification comes in.",
+                        color = TextSecondary,
+                        fontFamily = PlusJakartaSansFontFamily,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                    )
+                }
+                uiState.recentTransactions.forEach { transaction ->
+                    ListRow(
+                        icon = if (transaction.isIncome) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+                        title = transaction.title,
+                        subtitle = transaction.subtitle,
+                        amount = transaction.amount,
+                        amountColor = if (transaction.isIncome) GreenSuccess else RedExpense,
+                        onClick = onHistoryClick
+                    )
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader("Upcoming Payments", onViewAll = onUpcomingClick)
                 uiState.upcomingPayments.forEach { payment ->
@@ -167,6 +207,73 @@ fun HomeContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CashflowSection(uiState: HomeUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionHeader("Cashflow")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CashflowCard(
+                label = "Income",
+                amount = uiState.totalIncome,
+                icon = Icons.Outlined.ArrowDownward,
+                tint = GreenSuccess,
+                background = GreenSoftBg,
+                modifier = Modifier.weight(1f)
+            )
+            CashflowCard(
+                label = "Expense",
+                amount = uiState.totalExpense,
+                icon = Icons.Outlined.ArrowUpward,
+                tint = RedExpense,
+                background = RedSoftBg,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        uiState.cashflowMessage?.let { message ->
+            Text(
+                "$message. Showing the last numbers we got.",
+                color = TextSecondary,
+                fontFamily = PlusJakartaSansFontFamily,
+                fontSize = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun CashflowCard(
+    label: String,
+    amount: String,
+    icon: ImageVector,
+    tint: Color,
+    background: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(background)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(label, color = TextSecondary, fontFamily = PlusJakartaSansFontFamily, fontSize = 12.sp)
+        }
+        Text(
+            amount,
+            color = TextPrimary,
+            style = TextStyle(
+                fontFamily = PlusJakartaSansFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                fontFeatureSettings = "tnum"
+            )
+        )
     }
 }
 
@@ -430,7 +537,16 @@ private fun paymentIcon(payment: UpcomingPayment): ImageVector = when (payment.i
 fun HomeContentPreview() {
     CanIBuyTheme {
         HomeContent(
-            uiState = HomeUiState(),
+            uiState = HomeUiState(
+                availableBalance = "Rp3.450.000",
+                totalIncome = "Rp5.000.000",
+                totalExpense = "Rp1.550.000",
+                isCashflowLoading = false,
+                recentTransactions = listOf(
+                    RecentTransactionUi("1", "Kopi Kenangan", "Belanja · 07 Des, 13:45", "-Rp20.000", false),
+                    RecentTransactionUi("2", "BUDI SANTOSO", "Transfer Rekening · 06 Des, 09:10", "+Rp500.000", true)
+                )
+            ),
             onItemNameChange = {},
             onItemPriceChange = {},
             onCheckPurchase = {},

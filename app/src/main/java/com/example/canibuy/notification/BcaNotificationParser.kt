@@ -36,7 +36,9 @@ data class ParsedBankTransaction(
     val transactionLabel: String? = null,
     /** Destination account from "ke rekening [XXXX]" in the myBCA incoming template. */
     val accountNumber: String? = null,
-    /** True when the text matched one of the official myBCA templates exactly. */
+    /** myBCA "Catatan Finansial" category, e.g. "Belanja" or "Transfer Rekening". */
+    val category: String? = null,
+    /** True when the text matched one of the known myBCA formats exactly. */
     val matchedMyBcaTemplate: Boolean = false
 ) {
     val isIncome: Boolean get() = direction == TransactionDirection.INCOME
@@ -98,6 +100,16 @@ object BcaNotificationParser {
         """(?i)transaksi\s+(.+?)\s+sebesar\s+(?:Rp\.?|IDR)\s*[\d.,]+\s+ke\s+(.+?)\s+berhasil"""
     )
 
+    /**
+     * Real myBCA "Catatan Finansial" notifications (captured from a device, Dec 2026):
+     *   "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
+     *   "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening."
+     * The "dari/ke [name]" part is optional; the collapsed text may be cut off ("Transf...").
+     */
+    private val catatanFinansialRegex = Regex(
+        """(?im)\b(pengeluaran|pemasukan)\s+sebesar\s+(?:IDR|Rp\.?)\s*[\d.,]*\d(?:\s+(?:dari|ke|kepada)\s+(.+?))?(?:\s+di\s+kategori\s+([^\n]*?))?\s*$"""
+    )
+
     private val stopWords = listOf(
         "berhasil", "telah", "sudah", "sukses", "pada", "tanggal", "tgl", "via", "dengan",
         "sebesar", "senilai", "succeeded", "successful", "success", "on", "using", "with",
@@ -143,7 +155,29 @@ object BcaNotificationParser {
         val (date, time) = extractDateTime(full)
         val isFromBca = isBcaSource(packageName, title, text)
 
-        // 1. Official myBCA templates first: these give exact type, counterparty and account.
+        // 1. Real myBCA "Catatan Finansial" format (Pengeluaran / Pemasukan ... di kategori ...).
+        catatanFinansialRegex.find(full)?.let { m ->
+            val direction = if (m.groupValues[1].equals("pemasukan", ignoreCase = true)) {
+                TransactionDirection.INCOME
+            } else {
+                TransactionDirection.EXPENSE
+            }
+            val category = m.groupValues[3].trim().trimEnd('.', '…', ' ').takeIf { it.isNotEmpty() }
+            return ParsedBankTransaction(
+                amount = amount,
+                direction = direction,
+                type = categoryToType(category, direction),
+                counterparty = m.groupValues[2].trim().trimEnd('.', '…').takeIf { it.isNotEmpty() },
+                date = date,
+                time = time,
+                balanceAfter = balance,
+                isFromBca = isFromBca,
+                category = category,
+                matchedMyBcaTemplate = true
+            )
+        }
+
+        // 2. Templates published on bca.co.id: these give exact type, counterparty and account.
         myBcaIncomingRegex.find(full)?.let { m ->
             return ParsedBankTransaction(
                 amount = amount,
@@ -269,6 +303,23 @@ object BcaNotificationParser {
                 "bayar", "checkout", "purchase"
             ) -> BankTransactionType.PURCHASE
             else -> BankTransactionType.UNKNOWN
+        }
+    }
+
+    /** Maps a myBCA "Catatan Finansial" category to a transaction type. */
+    private fun categoryToType(category: String?, direction: TransactionDirection): BankTransactionType {
+        val c = category?.lowercase().orEmpty()
+        val isIncome = direction == TransactionDirection.INCOME
+        return when {
+            c.startsWith("transf") || "kirim" in c ->
+                if (isIncome) BankTransactionType.TRANSFER_IN else BankTransactionType.TRANSFER_OUT
+            "tarik tunai" in c || "penarikan" in c -> BankTransactionType.CASH_WITHDRAWAL
+            "top up" in c || "topup" in c || "e-wallet" in c || "dompet" in c -> BankTransactionType.TOP_UP
+            "qris" in c -> BankTransactionType.QRIS_PAYMENT
+            listOf("tagihan", "utilitas", "listrik", "pulsa", "internet", "asuransi", "cicilan").any { it in c } ->
+                BankTransactionType.BILL_PAYMENT
+            isIncome -> BankTransactionType.UNKNOWN
+            else -> BankTransactionType.PURCHASE
         }
     }
 

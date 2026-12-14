@@ -17,7 +17,9 @@ data class CapturedNotification(
     val subText: String,
     val postTimeFormatted: String,
     val eventType: String,
-    val parsed: ParsedBankTransaction? = null
+    val parsed: ParsedBankTransaction? = null,
+    /** Raw post time in epoch millis, used to build a unique id for syncing. */
+    val postTime: Long = 0L
 )
 
 object NotificationGrabberStore {
@@ -70,7 +72,8 @@ object NotificationGrabberStore {
             subText = subText,
             postTimeFormatted = timeFormatter.format(Date(postTime)),
             eventType = eventType,
-            parsed = parsed
+            parsed = parsed,
+            postTime = postTime
         )
     }
 }
