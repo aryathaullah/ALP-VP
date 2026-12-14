@@ -1,63 +1,17 @@
-package com.example.canibuy.notification
+package com.example.canibuy.notification.parser
 
 import java.time.LocalDate
 import java.time.LocalTime
 
-enum class TransactionDirection { INCOME, EXPENSE, UNKNOWN }
-
-enum class BankTransactionType(val label: String) {
-    TRANSFER_IN("Transfer In"),
-    TRANSFER_OUT("Transfer Out"),
-    QRIS_PAYMENT("QRIS Payment"),
-    BILL_PAYMENT("Bill Payment"),
-    TOP_UP("Top Up"),
-    PURCHASE("Purchase"),
-    CASH_WITHDRAWAL("Cash Withdrawal"),
-    UNKNOWN("Transaction")
-}
-
 /**
- * Result of parsing one bank notification.
- *
- * [amount] is in whole Rupiah (sen are rounded half-up), e.g. "Rp1.250.000,00" -> 1_250_000.
- * [date] / [time] are only filled when the notification text itself contains them;
- * callers should fall back to the notification's post time otherwise.
+ * Helpers shared by every bank parser: Rupiah amounts, dates and times, and keyword based
+ * guesses for type, direction and counterparty that work for most Indonesian and English
+ * wordings. Pure Kotlin (no Android types), so it is unit tested on the JVM.
  */
-data class ParsedBankTransaction(
-    val amount: Long,
-    val direction: TransactionDirection,
-    val type: BankTransactionType,
-    val counterparty: String?,
-    val date: LocalDate?,
-    val time: LocalTime?,
-    val balanceAfter: Long?,
-    val isFromBca: Boolean,
-    /** Raw "[Jenis Transaksi]" text from the myBCA template, e.g. "QRIS" or "Transfer BI-FAST". */
-    val transactionLabel: String? = null,
-    /** Destination account from "ke rekening [XXXX]" in the myBCA incoming template. */
-    val accountNumber: String? = null,
-    /** myBCA "Catatan Finansial" category, e.g. "Belanja" or "Transfer Rekening". */
-    val category: String? = null,
-    /** True when the text matched one of the known myBCA formats exactly. */
-    val matchedMyBcaTemplate: Boolean = false
-) {
-    val isIncome: Boolean get() = direction == TransactionDirection.INCOME
-}
+object NotificationText {
 
-/**
- * Parses myBCA / BCA mobile style push notifications into a [ParsedBankTransaction].
- *
- * The parser is keyword based and tolerant of both Indonesian and English wording, so it also
- * gives sensible results for other e-wallet notifications that mention a Rupiah amount.
- * It is pure Kotlin (no Android types) so it can be unit tested on the JVM.
- */
-object BcaNotificationParser {
-
-    /** Known package names of BCA apps (myBCA and the older BCA mobile). */
-    val BCA_PACKAGES = setOf(
-        "com.bca.mybca.omni.android",
-        "com.bca"
-    )
+    /** The main amount and the balance after the transaction, if the text mentions one. */
+    data class Amounts(val main: Long, val balance: Long?)
 
     // "Rp1.250.000,00", "Rp 150.000", "IDR 1,250,000.00", "Rp. 50.000", "Rp50000"
     private val amountRegex = Regex(
@@ -88,147 +42,35 @@ object BcaNotificationParser {
     private val colonTimeRegex = Regex("""\b([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?\b""")
     private val dottedTimeWithZoneRegex = Regex("""(?i)\b([01]?\d|2[0-3])\.([0-5]\d)(?:\.([0-5]\d))?\s*(?:WIB|WITA|WIT)\b""")
 
-    /**
-     * Official myBCA templates (per bca.co.id):
-     *   "Dana masuk sebesar Rp[Nominal] ke rekening [XXXX] dari [Nama Pengirim] pada [Tanggal & Jam]."
-     *   "Transaksi [Jenis Transaksi] sebesar Rp[Nominal] ke [Nama Penerima/Merchant] berhasil."
-     */
-    private val myBcaIncomingRegex = Regex(
-        """(?i)dana\s+masuk\s+sebesar\s+(?:Rp\.?|IDR)\s*[\d.,]+\s+ke\s+rekening\s+([\w*\-]+)\s+dari\s+(.+?)\s+pada\s+"""
-    )
-    private val myBcaOutgoingRegex = Regex(
-        """(?i)transaksi\s+(.+?)\s+sebesar\s+(?:Rp\.?|IDR)\s*[\d.,]+\s+ke\s+(.+?)\s+berhasil"""
-    )
-
-    /**
-     * Real myBCA "Catatan Finansial" notifications (captured from a device, Dec 2026):
-     *   "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
-     *   "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening."
-     * The "dari/ke [name]" part is optional; the collapsed text may be cut off ("Transf...").
-     */
-    private val catatanFinansialRegex = Regex(
-        """(?im)\b(pengeluaran|pemasukan)\s+sebesar\s+(?:IDR|Rp\.?)\s*[\d.,]*\d(?:\s+(?:dari|ke|kepada)\s+(.+?))?(?:\s+di\s+kategori\s+([^\n]*?))?\s*$"""
-    )
-
     private val stopWords = listOf(
         "berhasil", "telah", "sudah", "sukses", "pada", "tanggal", "tgl", "via", "dengan",
         "sebesar", "senilai", "succeeded", "successful", "success", "on", "using", "with",
         "melalui", "jam", "pukul", "saldo", "balance", "ref", "no.", "for"
     )
 
-    fun isBcaSource(packageName: String, title: String, text: String): Boolean {
-        if (packageName in BCA_PACKAGES || packageName.startsWith("com.bca.")) return true
-        val combined = "$title $text".lowercase()
-        return Regex("""\b(my)?bca\b""").containsMatchIn(combined) || "klikbca" in combined
+    /** OTP and verification messages mention amounts too, but are never transactions. */
+    fun looksLikeNonTransaction(text: String): Boolean {
+        val lower = text.lowercase()
+        return listOf("otp", "kode verifikasi", "verification code", "jangan berikan").any { it in lower }
     }
 
     /**
-     * Returns null when no Rupiah amount can be found (e.g. promo or OTP notifications).
+     * Finds the transaction amount and the balance. An amount right after "saldo"/"balance"
+     * is the balance, and one after "biaya"/"fee" is skipped. Null when there is no amount.
      */
-    fun parse(
-        packageName: String,
-        title: String,
-        text: String,
-        subText: String = ""
-    ): ParsedBankTransaction? {
-        val full = listOf(title, text, subText).filter { it.isNotBlank() }.joinToString("\n")
-        val lower = full.lowercase()
-
-        if (looksLikeNonTransaction(lower)) return null
-
-        val amounts = amountRegex.findAll(full).toList()
-        if (amounts.isEmpty()) return null
-
-        var mainAmount: Long? = null
+    fun findAmounts(full: String): Amounts? {
+        var main: Long? = null
         var balance: Long? = null
-        for (match in amounts) {
+        for (match in amountRegex.findAll(full)) {
             val value = parseRupiahNumber(match.groupValues[1]) ?: continue
             val before = full.substring(maxOf(0, match.range.first - 24), match.range.first).lowercase()
             when {
                 balanceWords.any { it in before } -> if (balance == null) balance = value
                 feeWords.any { it in before } -> Unit
-                mainAmount == null -> mainAmount = value
+                main == null -> main = value
             }
         }
-        val amount = mainAmount ?: return null
-
-        val (date, time) = extractDateTime(full)
-        val isFromBca = isBcaSource(packageName, title, text)
-
-        // 1. Real myBCA "Catatan Finansial" format (Pengeluaran / Pemasukan ... di kategori ...).
-        catatanFinansialRegex.find(full)?.let { m ->
-            val direction = if (m.groupValues[1].equals("pemasukan", ignoreCase = true)) {
-                TransactionDirection.INCOME
-            } else {
-                TransactionDirection.EXPENSE
-            }
-            val category = m.groupValues[3].trim().trimEnd('.', '…', ' ').takeIf { it.isNotEmpty() }
-            return ParsedBankTransaction(
-                amount = amount,
-                direction = direction,
-                type = categoryToType(category, direction),
-                counterparty = m.groupValues[2].trim().trimEnd('.', '…').takeIf { it.isNotEmpty() },
-                date = date,
-                time = time,
-                balanceAfter = balance,
-                isFromBca = isFromBca,
-                category = category,
-                matchedMyBcaTemplate = true
-            )
-        }
-
-        // 2. Templates published on bca.co.id: these give exact type, counterparty and account.
-        myBcaIncomingRegex.find(full)?.let { m ->
-            return ParsedBankTransaction(
-                amount = amount,
-                direction = TransactionDirection.INCOME,
-                type = BankTransactionType.TRANSFER_IN,
-                counterparty = m.groupValues[2].trim().takeIf { it.isNotEmpty() },
-                date = date,
-                time = time,
-                balanceAfter = balance,
-                isFromBca = isFromBca,
-                transactionLabel = "Dana masuk",
-                accountNumber = m.groupValues[1].trim(),
-                matchedMyBcaTemplate = true
-            )
-        }
-        myBcaOutgoingRegex.find(full)?.let { m ->
-            val label = m.groupValues[1].trim()
-            // Classify from the [Jenis Transaksi] text only, so merchant names can't skew it.
-            val labelType = detectType(label.lowercase(), label)
-            val outgoingType = when (labelType) {
-                BankTransactionType.UNKNOWN, BankTransactionType.TRANSFER_IN -> BankTransactionType.PURCHASE
-                else -> labelType
-            }
-            return ParsedBankTransaction(
-                amount = amount,
-                direction = TransactionDirection.EXPENSE,
-                type = outgoingType,
-                counterparty = m.groupValues[2].trim().takeIf { it.isNotEmpty() },
-                date = date,
-                time = time,
-                balanceAfter = balance,
-                isFromBca = isFromBca,
-                transactionLabel = label,
-                matchedMyBcaTemplate = true
-            )
-        }
-
-        // 2. Fallback: keyword heuristics for other wordings and other apps.
-        val type = detectType(lower, full)
-        val direction = detectDirection(type, lower, full)
-
-        return ParsedBankTransaction(
-            amount = amount,
-            direction = direction,
-            type = type,
-            counterparty = extractCounterparty(full, direction),
-            date = date,
-            time = time,
-            balanceAfter = balance,
-            isFromBca = isFromBca
-        )
+        return main?.let { Amounts(it, balance) }
     }
 
     /**
@@ -274,17 +116,13 @@ object BcaNotificationParser {
         return if (after in 1..2) sep else null
     }
 
-    private fun looksLikeNonTransaction(lower: String): Boolean {
-        val otp = listOf("otp", "kode verifikasi", "verification code", "jangan berikan")
-        return otp.any { it in lower }
-    }
-
-    private fun detectType(lower: String, full: String): BankTransactionType {
+    fun detectType(text: String): BankTransactionType {
+        val lower = text.lowercase()
         fun has(vararg words: String) = words.any { it in lower }
         val incoming = has(
             "dana masuk", "uang masuk", "transfer masuk", "menerima", "diterima dari", "terima dana",
             "received", "incoming"
-        ) || Regex("""\b(CR|KR)\b""").containsMatchIn(full)
+        ) || Regex("""\b(CR|KR)\b""").containsMatchIn(text)
 
         return when {
             has("tarik tunai", "penarikan tunai", "cardless", "cash withdrawal", "atm withdrawal") ->
@@ -306,24 +144,8 @@ object BcaNotificationParser {
         }
     }
 
-    /** Maps a myBCA "Catatan Finansial" category to a transaction type. */
-    private fun categoryToType(category: String?, direction: TransactionDirection): BankTransactionType {
-        val c = category?.lowercase().orEmpty()
-        val isIncome = direction == TransactionDirection.INCOME
-        return when {
-            c.startsWith("transf") || "kirim" in c ->
-                if (isIncome) BankTransactionType.TRANSFER_IN else BankTransactionType.TRANSFER_OUT
-            "tarik tunai" in c || "penarikan" in c -> BankTransactionType.CASH_WITHDRAWAL
-            "top up" in c || "topup" in c || "e-wallet" in c || "dompet" in c -> BankTransactionType.TOP_UP
-            "qris" in c -> BankTransactionType.QRIS_PAYMENT
-            listOf("tagihan", "utilitas", "listrik", "pulsa", "internet", "asuransi", "cicilan").any { it in c } ->
-                BankTransactionType.BILL_PAYMENT
-            isIncome -> BankTransactionType.UNKNOWN
-            else -> BankTransactionType.PURCHASE
-        }
-    }
-
-    private fun detectDirection(type: BankTransactionType, lower: String, full: String): TransactionDirection {
+    fun detectDirection(type: BankTransactionType, text: String): TransactionDirection {
+        val lower = text.lowercase()
         return when (type) {
             BankTransactionType.TRANSFER_IN -> TransactionDirection.INCOME
             BankTransactionType.TRANSFER_OUT,
@@ -335,7 +157,7 @@ object BcaNotificationParser {
             BankTransactionType.UNKNOWN -> when {
                 listOf("refund", "pengembalian dana", "cashback", "masuk").any { it in lower } ->
                     TransactionDirection.INCOME
-                Regex("""\bDB\b""").containsMatchIn(full) ||
+                Regex("""\bDB\b""").containsMatchIn(text) ||
                     listOf("keluar", "debit", "dipotong", "terdebet").any { it in lower } ->
                     TransactionDirection.EXPENSE
                 else -> TransactionDirection.UNKNOWN
@@ -343,7 +165,7 @@ object BcaNotificationParser {
         }
     }
 
-    private fun extractCounterparty(full: String, direction: TransactionDirection): String? {
+    fun extractCounterparty(full: String, direction: TransactionDirection): String? {
         // 1. Labeled fields, e.g. "Penerima: JOHN DOE" or "Merchant : Kopi Kenangan"
         val labels = when (direction) {
             TransactionDirection.INCOME -> listOf("pengirim", "dari", "sender", "from", "nama")
@@ -386,7 +208,7 @@ object BcaNotificationParser {
         return name.takeIf { it.length >= 2 && it.any { c -> c.isLetter() } }
     }
 
-    private fun extractDateTime(full: String): Pair<LocalDate?, LocalTime?> {
+    fun extractDateTime(full: String): Pair<LocalDate?, LocalTime?> {
         val date = extractDate(full)
         val timeMatch = colonTimeRegex.find(full) ?: dottedTimeWithZoneRegex.find(full)
         val time = timeMatch?.let {
@@ -421,10 +243,31 @@ object BcaNotificationParser {
         return null
     }
 
-    /** Formats whole Rupiah in Indonesian style, e.g. 1250000 -> "Rp1.250.000". */
-    fun formatRupiah(amount: Long): String {
-        val digits = kotlin.math.abs(amount).toString()
-        val grouped = digits.reversed().chunked(3).joinToString(".").reversed()
-        return (if (amount < 0) "-Rp" else "Rp") + grouped
+    /**
+     * Keyword based parse for wordings no parser knows exactly. A new parser can call this as its
+     * fallback, after trying its bank's exact formats.
+     */
+    fun parseByKeywords(
+        notification: BankNotification,
+        source: String,
+        sourceName: String
+    ): ParsedBankTransaction? {
+        val full = notification.fullText
+        if (looksLikeNonTransaction(full)) return null
+        val amounts = findAmounts(full) ?: return null
+        val (date, time) = extractDateTime(full)
+        val type = detectType(full)
+        val direction = detectDirection(type, full)
+        return ParsedBankTransaction(
+            amount = amounts.main,
+            direction = direction,
+            type = type,
+            counterparty = extractCounterparty(full, direction),
+            date = date,
+            time = time,
+            balanceAfter = amounts.balance,
+            source = source,
+            sourceName = sourceName
+        )
     }
 }

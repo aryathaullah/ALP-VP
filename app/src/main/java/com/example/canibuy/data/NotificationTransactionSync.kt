@@ -5,8 +5,8 @@ import android.util.Log
 import com.example.canibuy.data.remote.NewTransactionDto
 import com.example.canibuy.notification.CapturedNotification
 import com.example.canibuy.notification.NotificationGrabberStore
-import com.example.canibuy.notification.ParsedBankTransaction
-import com.example.canibuy.notification.TransactionDirection
+import com.example.canibuy.notification.parser.ParsedBankTransaction
+import com.example.canibuy.notification.parser.TransactionDirection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,10 +23,13 @@ import java.time.temporal.ChronoUnit
  * Sends every parsed bank notification to the backend as a transaction, once.
  *
  * It watches [NotificationGrabberStore.captured], so it sees notifications from the listener
- * service and from "Grab Active". A notification is identified by its key and post time and
- * remembered in SharedPreferences, so "Posted", "Active" and "Removed" events of the same
- * notification, or an app restart, never create a duplicate. Failed sends are retried the next
- * time the list changes or [retryPending] is called.
+ * service and from "Grab Active". Only notifications a registered bank parser understood are
+ * sent (see BankParserRegistry). A notification is identified by its key and post time:
+ *  - here, in SharedPreferences, so "Posted", "Active" and "Removed" events of the same
+ *    notification don't each make a request, and
+ *  - on the backend, as the transaction's externalId, so even after reinstalling the app the
+ *    same notification is never saved twice.
+ * Failed sends are retried the next time the list changes or [retryPending] is called.
  */
 object NotificationTransactionSync {
     private const val TAG = "NotificationSync"
@@ -64,7 +67,7 @@ object NotificationTransactionSync {
         for (item in items.asReversed()) {
             val id = syncId(item)
             if (id in sent) continue
-            val transaction = toNewTransaction(item.parsed ?: continue, item.postTime) ?: continue
+            val transaction = toNewTransaction(item.parsed ?: continue, item.postTime, externalId = id) ?: continue
             try {
                 TransactionRepository.create(transaction)
                 sent += id
@@ -85,14 +88,15 @@ object NotificationTransactionSync {
 
     /**
      * Turns a parsed notification into a backend transaction, or null when it shouldn't be saved
-     * (not from BCA, or the parser couldn't tell income from expense).
+     * (no amount, or the parser couldn't tell income from expense).
      */
     fun toNewTransaction(
         parsed: ParsedBankTransaction,
         postTimeMillis: Long,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = ZoneId.systemDefault(),
+        externalId: String? = null
     ): NewTransactionDto? {
-        if (!parsed.isFromBca || parsed.amount <= 0) return null
+        if (parsed.amount <= 0) return null
         val type = when (parsed.direction) {
             TransactionDirection.INCOME -> "INCOME"
             TransactionDirection.EXPENSE -> "EXPENSE"
@@ -110,6 +114,14 @@ object NotificationTransactionSync {
 
         val description = (parsed.counterparty ?: parsed.transactionLabel ?: parsed.type.label).take(200)
         val category = (parsed.category ?: parsed.type.label).take(60)
-        return NewTransactionDto(type, parsed.amount, description, category, date)
+        return NewTransactionDto(
+            type = type,
+            amount = parsed.amount,
+            description = description,
+            category = category,
+            date = date,
+            source = parsed.source,
+            externalId = externalId?.take(200)
+        )
     }
 }

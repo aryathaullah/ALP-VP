@@ -1,4 +1,9 @@
-package com.example.canibuy.notification
+package com.example.canibuy.notification.parser.bca
+
+import com.example.canibuy.notification.parser.BankTransactionType
+import com.example.canibuy.notification.parser.NotificationText
+import com.example.canibuy.notification.parser.TransactionDirection
+import com.example.canibuy.util.Formatters
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,31 +25,31 @@ class BcaNotificationParserTest {
 
     @Test
     fun parsesIndonesianFormatWithSen() {
-        assertEquals(1_250_000L, BcaNotificationParser.parseRupiahNumber("1.250.000,00"))
+        assertEquals(1_250_000L, NotificationText.parseRupiahNumber("1.250.000,00"))
     }
 
     @Test
     fun parsesEnglishFormatWithCents() {
-        assertEquals(1_250_000L, BcaNotificationParser.parseRupiahNumber("1,250,000.00"))
+        assertEquals(1_250_000L, NotificationText.parseRupiahNumber("1,250,000.00"))
     }
 
     @Test
     fun parsesThousandsWithoutDecimals() {
-        assertEquals(150_000L, BcaNotificationParser.parseRupiahNumber("150.000"))
-        assertEquals(1_250L, BcaNotificationParser.parseRupiahNumber("1.250"))
-        assertEquals(2_500_000L, BcaNotificationParser.parseRupiahNumber("2,500,000"))
+        assertEquals(150_000L, NotificationText.parseRupiahNumber("150.000"))
+        assertEquals(1_250L, NotificationText.parseRupiahNumber("1.250"))
+        assertEquals(2_500_000L, NotificationText.parseRupiahNumber("2,500,000"))
     }
 
     @Test
     fun parsesPlainNumber() {
-        assertEquals(150_000L, BcaNotificationParser.parseRupiahNumber("150000"))
+        assertEquals(150_000L, NotificationText.parseRupiahNumber("150000"))
     }
 
     @Test
     fun roundsSenHalfUp() {
-        assertEquals(51L, BcaNotificationParser.parseRupiahNumber("50,50"))
-        assertEquals(1_250_001L, BcaNotificationParser.parseRupiahNumber("1.250.000,75"))
-        assertEquals(1_250_000L, BcaNotificationParser.parseRupiahNumber("1.250.000,25"))
+        assertEquals(51L, NotificationText.parseRupiahNumber("50,50"))
+        assertEquals(1_250_001L, NotificationText.parseRupiahNumber("1.250.000,75"))
+        assertEquals(1_250_000L, NotificationText.parseRupiahNumber("1.250.000,25"))
     }
 
     @Test
@@ -71,8 +76,8 @@ class BcaNotificationParserTest {
     @Test
     fun realExpenseNotification() {
         val r = parse("Catatan Finansial", "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja.")!!
-        assertTrue(r.matchedMyBcaTemplate)
-        assertTrue(r.isFromBca)
+        assertTrue(r.matchedKnownFormat)
+        assertEquals("bca", r.source)
         assertEquals(20_000L, r.amount)
         assertEquals(TransactionDirection.EXPENSE, r.direction)
         assertEquals(BankTransactionType.PURCHASE, r.type)
@@ -86,7 +91,7 @@ class BcaNotificationParserTest {
             "Catatan Finansial",
             "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening."
         )!!
-        assertTrue(r.matchedMyBcaTemplate)
+        assertTrue(r.matchedKnownFormat)
         assertEquals(5_000L, r.amount)
         assertEquals(TransactionDirection.INCOME, r.direction)
         assertEquals(BankTransactionType.TRANSFER_IN, r.type)
@@ -132,14 +137,8 @@ class BcaNotificationParserTest {
             "Catatan Finansial",
             "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
         )!!
-        assertTrue(r.isFromBca)
-        val fromOtherApp = BcaNotificationParser.parse(
-            "com.example.canibuy",
-            "Catatan Finansial",
-            "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."
-        )!!
-        assertFalse(fromOtherApp.isFromBca)
-        assertEquals(20_000L, fromOtherApp.amount)
+        assertEquals("bca", r.source)
+        assertEquals("BCA", r.sourceName)
     }
 
     // ---- Official myBCA templates (bca.co.id) ----
@@ -150,7 +149,7 @@ class BcaNotificationParserTest {
             "myBCA",
             "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada 07/12/2026 14:32:10."
         )!!
-        assertTrue(r.matchedMyBcaTemplate)
+        assertTrue(r.matchedKnownFormat)
         assertEquals(1_250_000L, r.amount)
         assertEquals(TransactionDirection.INCOME, r.direction)
         assertEquals(BankTransactionType.TRANSFER_IN, r.type)
@@ -176,7 +175,7 @@ class BcaNotificationParserTest {
     @Test
     fun officialOutgoingTemplateQris() {
         val r = parse("myBCA", "Transaksi QRIS sebesar Rp28.500,00 ke KOPI KENANGAN berhasil.")!!
-        assertTrue(r.matchedMyBcaTemplate)
+        assertTrue(r.matchedKnownFormat)
         assertEquals(28_500L, r.amount)
         assertEquals(TransactionDirection.EXPENSE, r.direction)
         assertEquals(BankTransactionType.QRIS_PAYMENT, r.type)
@@ -231,7 +230,7 @@ class BcaNotificationParserTest {
         assertEquals("BUDI SANTOSO", r.counterparty)
         assertEquals(LocalDate.of(2026, 12, 7), r.date)
         assertEquals(LocalTime.of(14, 32, 10), r.time)
-        assertTrue(r.isFromBca)
+        assertEquals("bca", r.source)
         assertTrue(r.isIncome)
     }
 
@@ -335,23 +334,17 @@ class BcaNotificationParserTest {
     // ---- Other sources ----
 
     @Test
-    fun nonBcaPackageIsFlagged() {
+    fun keywordFallbackHandlesOtherWordings() {
         val r = parse("GoPay · Payment Successful", "You paid Rp28.000 at Kopi Kenangan via QRIS.", pkg = "com.gojek.app")!!
-        assertFalse(r.isFromBca)
+        assertFalse(r.matchedKnownFormat)
         assertEquals(BankTransactionType.QRIS_PAYMENT, r.type)
         assertEquals("Kopi Kenangan", r.counterparty)
     }
 
     @Test
-    fun bcaDetectedFromTextWhenPackageUnknown() {
-        assertTrue(BcaNotificationParser.isBcaSource("com.example.canibuy", "myBCA", "Dana masuk"))
-        assertFalse(BcaNotificationParser.isBcaSource("com.example.canibuy", "GoPay", "Abcarian"))
-    }
-
-    @Test
     fun formatsRupiah() {
-        assertEquals("Rp1.250.000", BcaNotificationParser.formatRupiah(1_250_000))
-        assertEquals("Rp500", BcaNotificationParser.formatRupiah(500))
-        assertNotNull(BcaNotificationParser.formatRupiah(0))
+        assertEquals("Rp1.250.000", Formatters.rupiah(1_250_000))
+        assertEquals("Rp500", Formatters.rupiah(500))
+        assertNotNull(Formatters.rupiah(0))
     }
 }

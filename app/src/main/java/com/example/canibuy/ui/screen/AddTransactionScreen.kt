@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,6 +54,11 @@ fun AddTransactionScreen(
     viewModel: AddTransactionViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.saved) {
+        if (uiState.saved) onFinish()
+    }
+
     AddTransactionContent(
         uiState = uiState,
         onTypeChange = viewModel::onTypeChange,
@@ -60,9 +66,7 @@ fun AddTransactionScreen(
         onDescriptionChange = viewModel::onDescriptionChange,
         onCategoryChange = viewModel::onCategoryChange,
         onSaveClick = viewModel::onSaveClick,
-        onCloseMessage = viewModel::onCloseMessage,
-        onCancel = onCancel,
-        onFinish = onFinish
+        onCancel = onCancel
     )
 }
 
@@ -74,9 +78,7 @@ fun AddTransactionContent(
     onDescriptionChange: (String) -> Unit,
     onCategoryChange: (String) -> Unit,
     onSaveClick: () -> Unit,
-    onCloseMessage: () -> Unit,
-    onCancel: () -> Unit,
-    onFinish: () -> Unit
+    onCancel: () -> Unit
 ) {
     val chipColors = FilterChipDefaults.filterChipColors(
         selectedContainerColor = EmeraldPrimary,
@@ -151,7 +153,8 @@ fun AddTransactionContent(
 
         Text("Category", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Food", "Transport", "Shopping").forEach { category ->
+            val categories = if (uiState.type == "Income") listOf("Income", "Transfer", "Gift") else listOf("Food", "Transport", "Shopping")
+            categories.forEach { category ->
                 FilterChip(
                     selected = uiState.category == category,
                     onClick = { onCategoryChange(category) },
@@ -168,27 +171,17 @@ fun AddTransactionContent(
         }
 
         Text("Date: Today", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-        Text("Payment method: Cash / Bank / E-Wallet", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
         Button(
             onClick = onSaveClick,
+            enabled = !uiState.isSaving,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
         ) {
-            Text("Save transaction", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text(if (uiState.isSaving) "Saving..." else "Save transaction", style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
-    }
-
-    if (uiState.showPreviewMessage) {
-        AlertDialog(
-            onDismissRequest = onCloseMessage,
-            title = { Text("UI preview only") },
-            text = { Text("The form is ready for the design prototype, but saving to a transaction list has not been connected.") },
-            confirmButton = {
-                TextButton(onClick = onFinish) { Text("Got it", color = EmeraldPrimary) }
-            }
-        )
     }
 }
 
@@ -203,9 +196,7 @@ fun AddTransactionContentPreview() {
             onDescriptionChange = {},
             onCategoryChange = {},
             onSaveClick = {},
-            onCloseMessage = {},
-            onCancel = {},
-            onFinish = {}
+            onCancel = {}
         )
     }
 }

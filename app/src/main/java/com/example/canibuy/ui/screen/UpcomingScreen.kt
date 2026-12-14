@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -82,6 +83,12 @@ fun UpcomingScreen(
     viewModel: UpcomingViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     UpcomingContent(
         uiState = uiState,
         onAddPaymentClick = onAddPaymentClick,
@@ -100,7 +107,7 @@ fun UpcomingContent(
     onAddPaymentClick: () -> Unit,
     onEditClick: (UpcomingPayment) -> Unit,
     onDismissEdit: () -> Unit,
-    onConfirmEdit: (Int, String, String, String, String, String) -> Unit,
+    onConfirmEdit: (String, String, String, String, String, String) -> Unit,
     onDeleteClick: (UpcomingPayment) -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit
@@ -155,7 +162,7 @@ fun UpcomingContent(
                     )
                 }
                 Column(modifier = Modifier.padding(start = 14.dp)) {
-                    Text("NEXT 30 DAYS", color = LimeSoft, style = MaterialTheme.typography.labelSmall)
+                    Text("COMING UP", color = LimeSoft, style = MaterialTheme.typography.labelSmall)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(uiState.totalSummaryText, color = Color.White, style = MaterialTheme.typography.titleMedium)
                 }
@@ -163,6 +170,7 @@ fun UpcomingContent(
         }
 
         Text("Your payments", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
@@ -172,7 +180,7 @@ fun UpcomingContent(
             Column(modifier = Modifier.padding(horizontal = 14.dp)) {
                 if (uiState.payments.isEmpty()) {
                     Text(
-                        "No upcoming payments yet. Tap + Add to create one.",
+                        if (uiState.isLoading) "Loading…" else "No upcoming payments yet. Tap + Add to create one.",
                         modifier = Modifier.padding(vertical = 16.dp),
                         color = TextSecondary
                     )

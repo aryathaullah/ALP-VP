@@ -2,23 +2,22 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.canibuy.data.CanIBuySampleData
-import com.example.canibuy.data.CashflowState
+import com.example.canibuy.data.BudgetRepository
 import com.example.canibuy.data.NotificationTransactionSync
+import com.example.canibuy.data.RemoteData
 import com.example.canibuy.data.TransactionRepository
+import com.example.canibuy.data.UpcomingPaymentRepository
+import com.example.canibuy.data.remote.BudgetTodayDto
 import com.example.canibuy.data.remote.CashflowSummaryDto
-import com.example.canibuy.data.remote.TransactionDto
+import com.example.canibuy.data.remote.SimulationDto
+import com.example.canibuy.data.remote.toUserMessage
 import com.example.canibuy.model.UpcomingPayment
-import com.example.canibuy.notification.BcaNotificationParser
+import com.example.canibuy.util.Formatters
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 data class RecentTransactionUi(
     val id: String,
@@ -29,23 +28,31 @@ data class RecentTransactionUi(
 )
 
 data class HomeUiState(
-    val userName: String = "Arya",
-    val availableBalance: String = "Rp0",
-    val totalIncome: String = "Rp0",
-    val totalExpense: String = "Rp0",
+    val userName: String = "",
+    val availableBalance: String = "-",
+    val totalIncome: String = "-",
+    val totalExpense: String = "-",
     val recentTransactions: List<RecentTransactionUi> = emptyList(),
     val isCashflowLoading: Boolean = true,
     /** Shown under the cashflow cards when the backend can't be reached. */
     val cashflowMessage: String? = null,
-    val nextAllowance: String = "20 Dec 2026",
-    val daysRemaining: String = "14 days",
-    val safeToSpend: String = "Rp85.000",
-    val upcomingTitle: String = "Rent / Kos",
-    val upcomingAmount: String = "Rp800.000",
-    val upcomingPayments: List<UpcomingPayment> = CanIBuySampleData.upcomingPayments,
+    // Budget prediction (GET /budget/today)
+    val isBudgetLoading: Boolean = false,
+    val budgetError: String? = null,
+    val nextAllowance: String = "-",
+    val daysRemaining: String = "-",
+    val safeToSpend: String = "-",
+    val projectedEndBalance: String = "-",
+    val isOnTrack: Boolean = true,
+    // Upcoming payments
+    val upcomingPayments: List<UpcomingPayment> = emptyList(),
+    // "Can I buy this?" (POST /budget/simulate)
     val itemName: String = "",
     val itemPrice: String = "",
-    val showResult: Boolean = false
+    val isChecking: Boolean = false,
+    val showResult: Boolean = false,
+    val resultTitle: String = "",
+    val resultMessage: String = ""
 )
 
 class HomeViewModel : ViewModel() {
@@ -56,57 +63,123 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             TransactionRepository.cashflow.collect { state -> _uiState.update { it.withCashflow(state) } }
         }
+        viewModelScope.launch {
+            UpcomingPaymentRepository.payments.collect { state ->
+                state.data?.let { items -> _uiState.update { it.copy(upcomingPayments = items.take(4).map { p -> p.toUi() }) } }
+            }
+        }
     }
 
-    /** Reloads the cashflow from the backend and resends any notifications that failed before. */
+    /** Reloads everything on Home and resends notifications that failed to sync before. */
     fun refresh() {
         NotificationTransactionSync.retryPending()
         viewModelScope.launch { TransactionRepository.refreshCashflow() }
+        viewModelScope.launch { UpcomingPaymentRepository.refresh() }
+        loadBudget()
+    }
+
+    fun loadBudget() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBudgetLoading = true, budgetError = null) }
+            runCatching { BudgetRepository.today() }.fold(
+                onSuccess = { budget -> _uiState.update { it.withBudget(budget) } },
+                onFailure = { e -> _uiState.update { it.copy(isBudgetLoading = false, budgetError = e.toUserMessage()) } }
+            )
+        }
     }
 
     fun onItemNameChange(value: String) {
-        _uiState.value = _uiState.value.copy(itemName = value, showResult = false)
+        _uiState.update { it.copy(itemName = value, showResult = false) }
     }
 
     fun onItemPriceChange(value: String) {
-        _uiState.value = _uiState.value.copy(itemPrice = value, showResult = false)
+        _uiState.update { it.copy(itemPrice = value.filter { c -> c.isDigit() }.take(15), showResult = false) }
     }
 
     fun onCheckPurchase() {
-        _uiState.value = _uiState.value.copy(showResult = true)
+        val price = Formatters.digitsToAmount(_uiState.value.itemPrice)
+        if (price == null || price <= 0) {
+            _uiState.update {
+                it.copy(showResult = true, resultTitle = "Enter a price", resultMessage = "Type how much it costs, in Rupiah.")
+            }
+            return
+        }
+        if (_uiState.value.isChecking) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isChecking = true) }
+            runCatching { BudgetRepository.simulate(price) }.fold(
+                onSuccess = { simulation ->
+                    _uiState.update {
+                        it.copy(
+                            isChecking = false,
+                            showResult = true,
+                            resultTitle = resultTitle(simulation),
+                            resultMessage = resultMessage(simulation)
+                        )
+                    }
+                },
+                onFailure = { e ->
+                    _uiState.update {
+                        it.copy(isChecking = false, showResult = true, resultTitle = "Couldn't check", resultMessage = e.toUserMessage())
+                    }
+                }
+            )
+        }
     }
 
     fun onCloseResult() {
-        _uiState.value = _uiState.value.copy(showResult = false)
+        _uiState.update { it.copy(showResult = false) }
+    }
+
+    private fun resultTitle(simulation: SimulationDto): String = when (simulation.verdict) {
+        "SAFE" -> "Safe to buy"
+        "CAREFUL" -> "Possible, but be careful"
+        else -> "Not yet"
+    }
+
+    private fun resultMessage(simulation: SimulationDto): String {
+        val before = Formatters.rupiah(simulation.safeToSpendBefore)
+        val after = Formatters.rupiah(simulation.safeToSpendAfter)
+        return when (simulation.verdict) {
+            "SAFE" -> "It fits today's budget. Your daily budget goes from $before to $after."
+            "CAREFUL" -> "You'll still end the cycle with ${Formatters.rupiah(simulation.projectedEndBalance)}, but your daily budget drops to $after."
+            else -> "You'd run short before your allowance on ${Formatters.displayDate(simulation.nextAllowanceDate)}."
+        }
     }
 }
 
-private val recentDateFormat = DateTimeFormatter.ofPattern("dd MMM, HH:mm", Locale.forLanguageTag("id-ID"))
+private fun HomeUiState.withBudget(budget: BudgetTodayDto): HomeUiState = copy(
+    isBudgetLoading = false,
+    budgetError = null,
+    userName = budget.userName,
+    nextAllowance = Formatters.displayDate(budget.nextAllowanceDate),
+    daysRemaining = if (budget.daysLeft == 1) "1 day" else "${budget.daysLeft} days",
+    safeToSpend = Formatters.rupiah(budget.remainingToday),
+    projectedEndBalance = Formatters.rupiah(kotlin.math.abs(budget.projectedEndBalance)),
+    isOnTrack = budget.status == "ON_TRACK"
+)
 
-private fun HomeUiState.withCashflow(state: CashflowState): HomeUiState = when (state) {
-    CashflowState.Loading -> copy(isCashflowLoading = true, cashflowMessage = null)
-    is CashflowState.Ready -> withSummary(state.summary).copy(isCashflowLoading = false, cashflowMessage = null)
-    is CashflowState.Error -> (state.lastKnown?.let { withSummary(it) } ?: this)
-        .copy(isCashflowLoading = false, cashflowMessage = state.message)
+private fun HomeUiState.withCashflow(state: RemoteData<CashflowSummaryDto>): HomeUiState {
+    val withData = state.data?.let { withSummary(it) } ?: this
+    return withData.copy(
+        isCashflowLoading = state.isLoading && state.data == null,
+        cashflowMessage = state.error
+    )
 }
 
 private fun HomeUiState.withSummary(summary: CashflowSummaryDto): HomeUiState = copy(
-    availableBalance = BcaNotificationParser.formatRupiah(summary.balance),
-    totalIncome = BcaNotificationParser.formatRupiah(summary.income),
-    totalExpense = BcaNotificationParser.formatRupiah(summary.expense),
-    recentTransactions = summary.recent.map { it.toRecentUi() }
+    availableBalance = Formatters.rupiah(summary.balance),
+    totalIncome = Formatters.rupiah(summary.income),
+    totalExpense = Formatters.rupiah(summary.expense),
+    recentTransactions = summary.recent.map { dto ->
+        val t = dto.toUi()
+        RecentTransactionUi(
+            id = t.id,
+            title = t.title,
+            subtitle = listOf(t.category, t.date).filter { it.isNotBlank() }.joinToString(" · "),
+            amount = t.amount,
+            isIncome = t.isIncome
+        )
+    }
 )
-
-private fun TransactionDto.toRecentUi(): RecentTransactionUi {
-    val isIncome = type == "INCOME"
-    val whenText = runCatching {
-        OffsetDateTime.parse(date).atZoneSameInstant(ZoneId.systemDefault()).format(recentDateFormat)
-    }.getOrDefault("")
-    return RecentTransactionUi(
-        id = id,
-        title = description,
-        subtitle = listOf(category, whenText).filter { it.isNotBlank() }.joinToString(" · "),
-        amount = (if (isIncome) "+" else "-") + BcaNotificationParser.formatRupiah(amount),
-        isIncome = isIncome
-    )
-}

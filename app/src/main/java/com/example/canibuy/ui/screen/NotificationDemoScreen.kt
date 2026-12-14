@@ -56,12 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.canibuy.notification.BcaNotificationParser
 import com.example.canibuy.notification.CanIBuyNotificationListener
 import com.example.canibuy.notification.CapturedNotification
 import com.example.canibuy.notification.NotificationGrabberStore
-import com.example.canibuy.notification.ParsedBankTransaction
-import com.example.canibuy.notification.TransactionDirection
+import com.example.canibuy.notification.parser.ParsedBankTransaction
+import com.example.canibuy.notification.parser.TransactionDirection
+import com.example.canibuy.notification.parser.bca.BcaNotificationParser
+import com.example.canibuy.util.Formatters
 import com.example.canibuy.notification.TestNotificationSender
 import com.example.canibuy.ui.theme.BackgroundAlabaster
 import com.example.canibuy.ui.theme.CanIBuyTheme
@@ -433,7 +434,11 @@ private fun CapturedNotificationRow(item: CapturedNotification) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                if (item.subText.isNotBlank()) "${item.packageName} · ${item.subText}" else item.packageName,
+                listOfNotNull(
+                    item.packageName,
+                    item.simulatedPackage?.let { "test as $it" },
+                    item.subText.takeIf { it.isNotBlank() }
+                ).joinToString(" · "),
                 color = EmeraldPrimary,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
@@ -442,6 +447,13 @@ private fun CapturedNotificationRow(item: CapturedNotification) {
             if (item.parsed != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 ParsedTransactionPanel(item.parsed, fallbackTime = item.postTimeFormatted)
+            } else if (item.text.contains("Rp", ignoreCase = true) || item.text.contains("IDR")) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Not saved: no parser for this app yet",
+                    color = TextSecondary,
+                    style = MaterialTheme.typography.labelSmall
+                )
             }
         }
     }
@@ -468,9 +480,8 @@ private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     when {
-                        parsed.matchedMyBcaTemplate -> "PARSED · myBCA FORMAT"
-                        parsed.isFromBca -> "PARSED · BCA"
-                        else -> "PARSED"
+                        parsed.matchedKnownFormat -> "PARSED · ${parsed.sourceName.uppercase()} FORMAT"
+                        else -> "PARSED · ${parsed.sourceName.uppercase()} (KEYWORDS)"
                     },
                     color = TextSecondary,
                     style = MaterialTheme.typography.labelSmall,
@@ -481,7 +492,7 @@ private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: 
                 ParsedChip(parsed.type.label, EmeraldPrimary)
             }
             Text(
-                sign + BcaNotificationParser.formatRupiah(parsed.amount),
+                sign + Formatters.rupiah(parsed.amount),
                 color = amountColor,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
@@ -498,7 +509,7 @@ private fun ParsedTransactionPanel(parsed: ParsedBankTransaction, fallbackTime: 
             }
             ParsedField("Date", dateText)
             if (parsed.balanceAfter != null) {
-                ParsedField("Balance after", BcaNotificationParser.formatRupiah(parsed.balanceAfter))
+                ParsedField("Balance after", Formatters.rupiah(parsed.balanceAfter))
             }
         }
     }

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,14 +18,24 @@ object TestNotificationSender {
     private const val CHANNEL_ID = "canibuy_grabber_demo"
     private const val CHANNEL_NAME = "Notification Grabber Demo"
 
+    /**
+     * Extra on test notifications naming the app they stand in for. The grabber only reads it
+     * from this app's own notifications, so a test notification is parsed like the real one.
+     */
+    const val EXTRA_SIMULATED_PACKAGE = "com.example.canibuy.SIMULATED_PACKAGE"
+
+    private const val MYBCA = "com.bca.mybca.omni.android"
+
     private data class SampleAlert(
         val title: String,
         val body: String,
-        val subText: String
+        val subText: String,
+        val simulatedPackage: String = MYBCA
     )
 
     /**
-     * myBCA-style samples first (these exercise [BcaNotificationParser]), then a few e-wallet ones.
+     * myBCA samples first (parsed by BcaNotificationParser), then e-wallet ones that no parser
+     * handles yet, so they show up as not parsed and are never saved.
      * Dates are generated from "now" so the parsed date looks realistic.
      */
     private fun buildSamples(): List<SampleAlert> {
@@ -93,12 +104,14 @@ object TestNotificationSender {
             SampleAlert(
                 title = "GoPay · Payment Successful",
                 body = "You paid Rp28.000 at Kopi Kenangan via QRIS.",
-                subText = "E-Wallet"
+                subText = "E-Wallet",
+                simulatedPackage = "com.gojek.app"
             ),
             SampleAlert(
                 title = "ShopeePay · Checkout",
                 body = "Order #SP-9021 paid Rp89.500. Balance left: Rp410.500.",
-                subText = "Shopping"
+                subText = "Shopping",
+                simulatedPackage = "com.shopee.id"
             )
         )
     }
@@ -141,6 +154,7 @@ object TestNotificationSender {
             .setSubText(sample.subText.ifBlank { null })
             .setStyle(NotificationCompat.BigTextStyle().bigText(sample.body))
             .setAutoCancel(true)
+            .addExtras(Bundle().apply { putString(EXTRA_SIMULATED_PACKAGE, sample.simulatedPackage) })
             .build()
 
         NotificationManagerCompat.from(context).notify(nextNotificationId++, notification)

@@ -88,7 +88,7 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Reload income, expense and recent transactions from the backend every time Home is shown.
+    // Reload balance, budget, recent transactions and bills from the backend every time Home is shown.
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -96,6 +96,7 @@ fun HomeScreen(
 
     HomeContent(
         uiState = uiState,
+        onRetry = viewModel::refresh,
         onItemNameChange = viewModel::onItemNameChange,
         onItemPriceChange = viewModel::onItemPriceChange,
         onCheckPurchase = viewModel::onCheckPurchase,
@@ -109,6 +110,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
+    onRetry: () -> Unit = {},
     onItemNameChange: (String) -> Unit,
     onItemPriceChange: (String) -> Unit,
     onCheckPurchase: () -> Unit,
@@ -151,7 +153,7 @@ fun HomeContent(
                 if (uiState.recentTransactions.isEmpty()) {
                     Text(
                         if (uiState.isCashflowLoading) "Loading…"
-                        else "No transactions yet. They show up here when a myBCA notification comes in.",
+                        else "No transactions yet. Add one, or they show up here when a bank notification comes in.",
                         color = TextSecondary,
                         fontFamily = PlusJakartaSansFontFamily,
                         fontSize = 15.sp,
@@ -172,6 +174,14 @@ fun HomeContent(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader("Upcoming Payments", onViewAll = onUpcomingClick)
+                if (uiState.upcomingPayments.isEmpty()) {
+                    Text(
+                        "No upcoming payments.",
+                        color = TextSecondary,
+                        fontFamily = PlusJakartaSansFontFamily,
+                        fontSize = 15.sp
+                    )
+                }
                 uiState.upcomingPayments.forEach { payment ->
                     ListRow(
                         icon = paymentIcon(payment),
@@ -192,19 +202,32 @@ fun HomeContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    "Money insight",
+                    "Prediction",
                     color = TextPrimary,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
                 Text(
-                    "Your spending is slightly higher than usual. Try keeping a little more money for the next few days.",
+                    predictionText(uiState),
                     color = TextSecondary,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontSize = 15.sp,
                     lineHeight = 22.sp
                 )
+                if (uiState.budgetError != null || uiState.cashflowMessage != null) {
+                    Text(
+                        "Try again",
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onRetry)
+                            .padding(vertical = 4.dp),
+                        color = EmeraldPrimary,
+                        fontFamily = PlusJakartaSansFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp
+                    )
+                }
             }
         }
     }
@@ -234,7 +257,7 @@ private fun CashflowSection(uiState: HomeUiState) {
         }
         uiState.cashflowMessage?.let { message ->
             Text(
-                "$message. Showing the last numbers we got.",
+                message,
                 color = TextSecondary,
                 fontFamily = PlusJakartaSansFontFamily,
                 fontSize = 12.sp
@@ -443,7 +466,7 @@ private fun CanIBuyStack(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Check affordability",
+                    if (uiState.isChecking) "Checking..." else "Check affordability",
                     color = EmeraldDark,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.Bold,
@@ -476,14 +499,14 @@ private fun CanIBuyStack(
                     )
                     Column(Modifier.padding(start = 12.dp)) {
                         Text(
-                            "Safe to buy",
+                            uiState.resultTitle,
                             color = Color.White,
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
                         Text(
-                            "Demo preview. Calculations aren't connected yet.",
+                            uiState.resultMessage,
                             color = Color.White.copy(alpha = 0.7f),
                             fontFamily = PlusJakartaSansFontFamily,
                             fontSize = 12.sp
@@ -525,6 +548,13 @@ private fun GlassField(
     )
 }
 
+private fun predictionText(uiState: HomeUiState): String = when {
+    uiState.budgetError != null -> uiState.budgetError
+    uiState.isBudgetLoading && uiState.nextAllowance == "-" -> "Calculating your budget..."
+    uiState.isOnTrack -> "At your usual pace, you'll still have ${uiState.projectedEndBalance} left when your allowance arrives on ${uiState.nextAllowance}."
+    else -> "At your usual pace, you'll be ${uiState.projectedEndBalance} short before your allowance on ${uiState.nextAllowance}. Try spending a little less each day."
+}
+
 private fun paymentIcon(payment: UpcomingPayment): ImageVector = when (payment.iconName) {
     "home" -> Icons.Outlined.Home
     "wifi" -> Icons.Outlined.Wifi
@@ -538,7 +568,13 @@ fun HomeContentPreview() {
     CanIBuyTheme {
         HomeContent(
             uiState = HomeUiState(
+                userName = "Arya",
                 availableBalance = "Rp3.450.000",
+                safeToSpend = "Rp85.000",
+                daysRemaining = "11 days",
+                nextAllowance = "25 Dec 2026",
+                projectedEndBalance = "Rp420.000",
+                upcomingPayments = com.example.canibuy.data.CanIBuySampleData.upcomingPayments,
                 totalIncome = "Rp5.000.000",
                 totalExpense = "Rp1.550.000",
                 isCashflowLoading = false,

@@ -1,6 +1,8 @@
 package com.example.canibuy.data
 
-import com.example.canibuy.notification.BcaNotificationParser
+import com.example.canibuy.notification.parser.BankNotification
+import com.example.canibuy.notification.parser.BankParserRegistry
+import com.example.canibuy.notification.parser.bca.BcaNotificationParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -23,6 +25,15 @@ class NotificationTransactionSyncTest {
         assertEquals(20_000L, dto.amount)
         assertEquals("Belanja", dto.category)
         assertEquals("2026-12-07T13:45:30+07:00", dto.date)
+        assertEquals("bca", dto.source)
+    }
+
+    @Test
+    fun externalIdIsPassedThrough() {
+        val dto = NotificationTransactionSync.toNewTransaction(
+            parse("Pengeluaran sebesar IDR 20,000.00 di kategori Belanja."), postTime, jakarta, externalId = "key@123"
+        )!!
+        assertEquals("key@123", dto.externalId)
     }
 
     @Test
@@ -36,8 +47,13 @@ class NotificationTransactionSyncTest {
     }
 
     @Test
-    fun nonBcaNotificationsAreSkipped() {
-        val parsed = BcaNotificationParser.parse("com.gojek.app", "GoPay", "Pembayaran Rp25.000 ke Kopi Kenangan berhasil")!!
+    fun appsWithoutAParserAreNeverParsed() {
+        assertNull(BankParserRegistry.parse(BankNotification("com.gojek.app", "GoPay", "Pembayaran Rp25.000 ke Kopi Kenangan berhasil")))
+    }
+
+    @Test
+    fun unknownDirectionIsSkipped() {
+        val parsed = parse("Info rekening Rp25.000")
         assertNull(NotificationTransactionSync.toNewTransaction(parsed, postTime, jakarta))
     }
 }
