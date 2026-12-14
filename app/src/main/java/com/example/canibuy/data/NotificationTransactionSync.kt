@@ -112,7 +112,8 @@ object NotificationTransactionSync {
         val date = local.atZone(zone).truncatedTo(ChronoUnit.SECONDS)
             .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
-        val description = (parsed.counterparty ?: parsed.transactionLabel ?: parsed.type.label).take(200)
+        // "Kopi Kenangan", else the bank's own label or category ("Belanja"), else the type ("Purchase").
+        val description = (parsed.counterparty ?: parsed.transactionLabel ?: parsed.category ?: parsed.type.label).take(200)
         val category = (parsed.category ?: parsed.type.label).take(60)
         return NewTransactionDto(
             type = type,

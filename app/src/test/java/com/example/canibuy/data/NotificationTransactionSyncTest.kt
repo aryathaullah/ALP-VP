@@ -26,6 +26,8 @@ class NotificationTransactionSyncTest {
         assertEquals("Belanja", dto.category)
         assertEquals("2026-12-07T13:45:30+07:00", dto.date)
         assertEquals("bca", dto.source)
+        // No merchant in the notification, so the category names it.
+        assertEquals("Belanja", dto.description)
     }
 
     @Test
