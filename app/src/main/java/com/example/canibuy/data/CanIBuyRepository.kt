@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 data class UserProfile(
-    val name: String = "Arya Athaulllah Rafi",
-    val email: String = "aathaullah@student.ciputra.ac.id",
+    val name: String = "",
+    val email: String = "",
     val currency: String = "IDR (Rupiah)",
     val allowanceCycle: String = "Every 20th",
     val emergencyReserve: String = "Rp500.000",

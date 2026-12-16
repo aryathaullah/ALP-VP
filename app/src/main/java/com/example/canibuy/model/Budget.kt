@@ -9,6 +9,13 @@ data class LoginRequest(
 )
 
 @Serializable
+data class RegisterRequest(
+    val name: String,
+    val email: String,
+    val password: String
+)
+
+@Serializable
 data class AuthResponse(
     val accessToken: String
 )
@@ -33,16 +40,41 @@ data class BudgetToday(
 )
 
 @Serializable
-data class SimulationRequest(
-    val price: Long
+data class PaymentResponse(
+    val id: String,
+    val name: String,
+    val amount: Long,
+    val dueDate: String,
+    val status: String,
+    val icon: String
 )
 
 @Serializable
-data class Simulation(
-    val price: Long,
-    val verdict: String,
-    val safeToSpendBefore: Long,
-    val safeToSpendAfter: Long,
-    val projectedEndBalance: Long,
-    val nextAllowanceDate: String
+data class ProfileResponse(
+    val name: String,
+    val email: String,
+    val currency: String,
+    val allowanceDay: Int,
+    val emergencyReserve: Long,
+    val notificationsEnabled: Boolean
+)
+
+@Serializable
+data class ProfileRequest(
+    val name: String? = null,
+    val email: String? = null,
+    val currency: String? = null,
+    val allowanceDay: Int? = null,
+    val emergencyReserve: Long? = null,
+    val notificationsEnabled: Boolean? = null
+)
+
+@Serializable
+data class TransactionResponse(
+    val id: String,
+    val type: String,
+    val amount: Long,
+    val description: String,
+    val category: String,
+    val date: String
 )

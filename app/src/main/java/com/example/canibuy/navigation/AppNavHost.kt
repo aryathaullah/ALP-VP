@@ -6,12 +6,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.canibuy.repository.AuthRepository
 import com.example.canibuy.ui.screen.ActivityScreen
 import com.example.canibuy.ui.screen.AddPaymentScreen
 import com.example.canibuy.ui.screen.AddTransactionScreen
 import com.example.canibuy.ui.screen.HomeScreen
+import com.example.canibuy.ui.screen.LoginScreen
 import com.example.canibuy.ui.screen.NotificationDemoScreen
 import com.example.canibuy.ui.screen.ProfileScreen
+import com.example.canibuy.ui.screen.RegisterScreen
 import com.example.canibuy.ui.screen.UpcomingScreen
 
 @Composable
@@ -21,14 +24,35 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = HomeRoute,
+        startDestination = LoginRoute,
         modifier = modifier
     ) {
+        composable<LoginRoute> {
+            LoginScreen(
+                onLoginSuccess = {
+                    navController.navigate(HomeRoute) {
+                        popUpTo(LoginRoute) { inclusive = true }
+                    }
+                },
+                onRegisterClick = {
+                    navController.navigate(RegisterRoute) { launchSingleTop = true }
+                }
+            )
+        }
+
+        composable<RegisterRoute> {
+            RegisterScreen(
+                onRegisterSuccess = {
+                    navController.navigate(HomeRoute) {
+                        popUpTo(LoginRoute) { inclusive = true }
+                    }
+                },
+                onLoginClick = { navController.popBackStack() }
+            )
+        }
+
         composable<HomeRoute> {
             HomeScreen(
-                onAddTransactionClick = {
-                    navController.navigate(AddTransactionRoute) { launchSingleTop = true }
-                },
                 onUpcomingClick = {
                     navController.navigate(UpcomingRoute) { launchSingleTop = true }
                 },
@@ -61,6 +85,12 @@ fun AppNavHost(
             ProfileScreen(
                 onNotificationDemoClick = {
                     navController.navigate(NotificationDemoRoute) { launchSingleTop = true }
+                },
+                onLogout = {
+                    AuthRepository.logout()
+                    navController.navigate(LoginRoute) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }

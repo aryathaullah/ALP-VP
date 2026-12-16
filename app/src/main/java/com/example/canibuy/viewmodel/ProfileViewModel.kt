@@ -4,9 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.canibuy.data.CanIBuyRepository
 import com.example.canibuy.data.UserProfile
+import com.example.canibuy.model.ProfileRequest
+import com.example.canibuy.repository.ProfileRepository
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.*
-import java.text.NumberFormat
-import java.util.Locale
 
 enum class ProfileEditField {
     USER_INFO, CURRENCY, ALLOWANCE_CYCLE, EMERGENCY_RESERVE
@@ -17,7 +18,9 @@ data class ProfileUiState(
     val activeEditField: ProfileEditField? = null
 )
 
-class ProfileViewModel : ViewModel() {
+class ProfileViewModel(
+    private val repository: ProfileRepository = ProfileRepository()
+) : ViewModel() {
     private val _activeEditField = MutableStateFlow<ProfileEditField?>(null)
 
     val uiState: StateFlow<ProfileUiState> = combine(
@@ -34,8 +37,26 @@ class ProfileViewModel : ViewModel() {
         initialValue = ProfileUiState(profile = CanIBuyRepository.userProfile.value)
     )
 
+    init {
+        viewModelScope.launch {
+            try {
+                repository.load()
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun save(request: ProfileRequest) {
+        viewModelScope.launch {
+            try {
+                repository.update(request)
+            } catch (e: Exception) {
+            }
+        }
+    }
+
     fun onNotificationChange(value: Boolean) {
-        CanIBuyRepository.updateProfile(notificationsEnabled = value)
+        save(ProfileRequest(notificationsEnabled = value))
     }
 
     fun onOpenEdit(field: ProfileEditField) {
@@ -48,27 +69,27 @@ class ProfileViewModel : ViewModel() {
 
     fun onSaveUserInfo(name: String, email: String) {
         if (name.isNotBlank() && email.isNotBlank()) {
-            CanIBuyRepository.updateProfile(name = name.trim(), email = email.trim())
+            save(ProfileRequest(name = name.trim(), email = email.trim()))
         }
         _activeEditField.value = null
     }
 
     fun onSaveCurrency(currency: String) {
-        CanIBuyRepository.updateProfile(currency = currency)
+        save(ProfileRequest(currency = currency.substringBefore(" ")))
         _activeEditField.value = null
     }
 
     fun onSaveAllowanceCycle(cycle: String) {
-        if (cycle.isNotBlank()) {
-            CanIBuyRepository.updateProfile(allowanceCycle = cycle.trim())
+        val day = cycle.filter { it.isDigit() }.toIntOrNull()
+        if (day != null && day in 1..31) {
+            save(ProfileRequest(allowanceDay = day))
         }
         _activeEditField.value = null
     }
 
     fun onSaveEmergencyReserve(amountDigits: String) {
         val numeric = amountDigits.filter { it.isDigit() }.toLongOrNull() ?: 0L
-        val formatted = "Rp" + NumberFormat.getInstance(Locale("id", "ID")).format(numeric)
-        CanIBuyRepository.updateProfile(emergencyReserve = formatted)
+        save(ProfileRequest(emergencyReserve = numeric))
         _activeEditField.value = null
     }
 }

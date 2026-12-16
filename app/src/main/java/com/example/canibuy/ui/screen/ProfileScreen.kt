@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Edit
@@ -59,6 +60,7 @@ import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.RedExpense
 import com.example.canibuy.ui.theme.SurfaceStone
 import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
@@ -69,6 +71,7 @@ import com.example.canibuy.viewmodel.ProfileViewModel
 @Composable
 fun ProfileScreen(
     onNotificationDemoClick: () -> Unit = {},
+    onLogout: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,7 +84,8 @@ fun ProfileScreen(
         onSaveCurrency = viewModel::onSaveCurrency,
         onSaveAllowanceCycle = viewModel::onSaveAllowanceCycle,
         onSaveEmergencyReserve = viewModel::onSaveEmergencyReserve,
-        onNotificationDemoClick = onNotificationDemoClick
+        onNotificationDemoClick = onNotificationDemoClick,
+        onLogoutClick = onLogout
     )
 }
 
@@ -95,7 +99,8 @@ fun ProfileContent(
     onSaveCurrency: (String) -> Unit,
     onSaveAllowanceCycle: (String) -> Unit,
     onSaveEmergencyReserve: (String) -> Unit,
-    onNotificationDemoClick: () -> Unit = {}
+    onNotificationDemoClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
     val profile = uiState.profile
     val initialLetter = profile.name.firstOrNull()?.uppercase() ?: "U"
@@ -233,6 +238,22 @@ fun ProfileContent(
                     Text("Version 1.0 · Functional CRUD", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
+            onClick = onLogoutClick
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Log out", fontWeight = FontWeight.SemiBold, color = RedExpense, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = RedExpense)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

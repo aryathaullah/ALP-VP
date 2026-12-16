@@ -15,7 +15,9 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import com.example.canibuy.navigation.AddPaymentRoute
 import com.example.canibuy.navigation.AddTransactionRoute
 import com.example.canibuy.navigation.AppNavHost
+import com.example.canibuy.navigation.LoginRoute
 import com.example.canibuy.navigation.NotificationDemoRoute
+import com.example.canibuy.navigation.RegisterRoute
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.widgets.BottomNavigationBar
 
@@ -33,7 +35,9 @@ class MainActivity : ComponentActivity() {
                 val showBottomBar =
                     currentDestination?.hasRoute<AddTransactionRoute>() != true &&
                     currentDestination?.hasRoute<AddPaymentRoute>() != true &&
-                    currentDestination?.hasRoute<NotificationDemoRoute>() != true
+                    currentDestination?.hasRoute<NotificationDemoRoute>() != true &&
+                    currentDestination?.hasRoute<LoginRoute>() != true &&
+                    currentDestination?.hasRoute<RegisterRoute>() != true
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
