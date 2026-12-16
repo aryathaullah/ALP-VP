@@ -2,6 +2,8 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.CurrencyRate
+import com.example.canibuy.repository.CurrencyRepository
 import com.example.canibuy.repository.TransactionRepository
 import com.example.canibuy.model.NewTransactionDto
 import com.example.canibuy.model.TransactionType
@@ -22,7 +24,8 @@ data class AddTransactionUiState(
     val category: String = "Food",
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
-    val saved: Boolean = false
+    val saved: Boolean = false,
+    val currency: CurrencyRate = CurrencyRepository.rate.value
 )
 
 class AddTransactionViewModel : ViewModel() {
@@ -38,7 +41,7 @@ class AddTransactionViewModel : ViewModel() {
     }
 
     fun onAmountChange(value: String) {
-        _uiState.update { it.copy(amount = value.filter { c -> c.isDigit() }.take(12), errorMessage = null) }
+        _uiState.update { it.copy(amount = Formatters.cleanAmountInput(value, it.currency), errorMessage = null) }
     }
 
     fun onDescriptionChange(value: String) {
@@ -52,7 +55,7 @@ class AddTransactionViewModel : ViewModel() {
     fun onSaveClick() {
         val state = _uiState.value
         if (state.isSaving) return
-        val amount = Formatters.digitsToAmount(state.amount)
+        val amount = Formatters.inputToRupiah(state.amount, state.currency)
         val error = when {
             amount == null || amount <= 0 -> "Enter an amount."
             state.description.isBlank() -> "Enter a description."

@@ -2,6 +2,8 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.CurrencyRate
+import com.example.canibuy.repository.CurrencyRepository
 import com.example.canibuy.repository.UpcomingPaymentRepository
 import com.example.canibuy.model.UpcomingPaymentPatchDto
 import com.example.canibuy.service.toUserMessage
@@ -18,10 +20,11 @@ data class UpcomingUiState(
     val editingPayment: UpcomingPayment? = null,
     val deletingPayment: UpcomingPayment? = null,
     val isLoading: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val currency: CurrencyRate = CurrencyRate()
 ) {
     val totalSummaryText: String
-        get() = "${payments.size} payments · ${Formatters.rupiah(payments.sumOf { it.amountValue })}"
+        get() = "${payments.size} payments · ${Formatters.money(payments.sumOf { it.amountValue }, currency)}"
 }
 
 class UpcomingViewModel : ViewModel() {
@@ -33,10 +36,12 @@ class UpcomingViewModel : ViewModel() {
         UpcomingPaymentRepository.payments,
         _editingPayment,
         _deletingPayment,
-        _actionError
-    ) { payments, editing, deleting, actionError ->
+        _actionError,
+        CurrencyRepository.rate
+    ) { payments, editing, deleting, actionError, currency ->
         UpcomingUiState(
-            payments = payments.data.orEmpty().map { it.toUi() },
+            currency = currency,
+            payments = payments.data.orEmpty().map { it.toUi(currency) },
             editingPayment = editing,
             deletingPayment = deleting,
             isLoading = payments.isLoading && payments.data == null,
@@ -62,11 +67,13 @@ class UpcomingViewModel : ViewModel() {
     }
 
     fun onConfirmEdit(id: String, title: String, amountDigits: String, date: String, status: String, iconName: String) {
-        val amount = Formatters.digitsToAmount(amountDigits)?.takeIf { it > 0 }
+        val currency = CurrencyRepository.rate.value
+        val original = _editingPayment.value?.takeIf { it.id == id }?.amountValue
+        val amount = Formatters.inputToRupiah(amountDigits, currency, original)?.takeIf { it > 0 }
         val dueDate = Formatters.parseDateInput(date)
         when {
             title.isBlank() || amount == null -> {
-                _actionError.value = "Enter a name and an amount above Rp0."
+                _actionError.value = "Enter a name and an amount above ${Formatters.currencySymbol(currency)}0."
                 return
             }
             dueDate == null -> {

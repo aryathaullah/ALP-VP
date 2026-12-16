@@ -15,10 +15,17 @@ object ProfileRepository {
 
     fun clear() {
         _profile.value = RemoteData()
+        CurrencyRepository.clear()
     }
 
-    suspend fun refresh() = _profile.load { ApiClient.service.profile() }
+    suspend fun refresh() {
+        _profile.load { ApiClient.service.profile() }
+        _profile.value.data?.let { CurrencyRepository.use(it.currency) }
+    }
 
     suspend fun update(patch: ProfilePatchDto): ProfileDto =
-        ApiClient.service.updateProfile(patch).also { saved -> _profile.update { RemoteData(data = saved) } }
+        ApiClient.service.updateProfile(patch).also { saved ->
+            CurrencyRepository.use(saved.currency)
+            _profile.update { RemoteData(data = saved) }
+        }
 }

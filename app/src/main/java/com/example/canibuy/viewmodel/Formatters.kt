@@ -1,5 +1,6 @@
 package com.example.canibuy.viewmodel
 
+import com.example.canibuy.repository.CurrencyRate
 import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
@@ -15,6 +16,42 @@ object Formatters {
         val digits = kotlin.math.abs(amount).toString()
         val grouped = digits.reversed().chunked(3).joinToString(".").reversed()
         return (if (amount < 0) "-Rp" else "Rp") + grouped
+    }
+
+    private val currencySymbols = mapOf(
+        "USD" to "$",
+        "SGD" to "S$",
+        "TWD" to "NT$",
+        "CNY" to "¥",
+        "AUD" to "A$"
+    )
+
+    fun currencySymbol(currency: CurrencyRate): String =
+        if (currency.code == "IDR") "Rp" else currencySymbols[currency.code] ?: currency.code
+
+    fun money(amount: Long, currency: CurrencyRate): String {
+        if (currency.code == "IDR") return rupiah(amount)
+        val value = String.format(Locale.US, "%,.2f", kotlin.math.abs(amount) * currency.rate)
+        return (if (amount < 0) "-" else "") + currencySymbol(currency) + value
+    }
+
+    fun cleanAmountInput(text: String, currency: CurrencyRate): String {
+        if (currency.code == "IDR") return text.filter { it.isDigit() }.take(12)
+        val cleaned = text.replace(',', '.').filter { it.isDigit() || it == '.' }
+        val whole = cleaned.substringBefore('.').take(12)
+        if ('.' !in cleaned) return whole
+        return whole + "." + cleaned.substringAfter('.').filter { it.isDigit() }.take(2)
+    }
+
+    fun amountInput(amount: Long, currency: CurrencyRate): String =
+        if (currency.code == "IDR") amount.toString()
+        else String.format(Locale.US, "%.2f", amount * currency.rate)
+
+    fun inputToRupiah(text: String, currency: CurrencyRate, original: Long? = null): Long? {
+        if (original != null && text == amountInput(original, currency)) return original
+        val amount = if (currency.code == "IDR") digitsToAmount(text)
+        else text.toDoubleOrNull()?.let { Math.round(it / currency.rate) }
+        return amount?.takeIf { it <= Int.MAX_VALUE }
     }
 
     /** Keeps only the digits of what the user typed: "Rp 150.000" -> 150000. */

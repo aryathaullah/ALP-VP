@@ -2,6 +2,8 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.CurrencyRate
+import com.example.canibuy.repository.CurrencyRepository
 import com.example.canibuy.repository.TransactionRepository
 import com.example.canibuy.service.toUserMessage
 import com.example.canibuy.model.Transaction
@@ -22,7 +24,8 @@ data class ActivityUiState(
     val errorMessage: String? = null,
     val editing: Transaction? = null,
     /** The transaction the user tapped, asking whether to delete it. */
-    val deleting: Transaction? = null
+    val deleting: Transaction? = null,
+    val currency: CurrencyRate = CurrencyRate()
 ) {
     val visibleTransactions: List<Transaction>
         get() = when (selectedFilter) {
@@ -37,24 +40,26 @@ class ActivityViewModel : ViewModel() {
     private val editing = MutableStateFlow<Transaction?>(null)
     private val deleting = MutableStateFlow<Transaction?>(null)
     private val dialogs = combine(editing, deleting) { toEdit, toDelete -> toEdit to toDelete }
+    private val transactions = combine(TransactionRepository.transactions, CurrencyRepository.rate) { list, currency -> list to currency }
     private val actionError = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<ActivityUiState> = combine(
-        TransactionRepository.transactions,
+        transactions,
         TransactionRepository.cashflow,
         filter,
         dialogs,
         actionError
-    ) { list, cashflow, selected, (toEdit, toDelete), error ->
+    ) { (list, currency), cashflow, selected, (toEdit, toDelete), error ->
         ActivityUiState(
             selectedFilter = selected,
-            transactions = list.data.orEmpty().map { it.toUi() },
-            totalIncome = cashflow.data?.let { Formatters.rupiah(it.income) } ?: "-",
-            totalExpense = cashflow.data?.let { Formatters.rupiah(it.expense) } ?: "-",
+            transactions = list.data.orEmpty().map { it.toUi(currency) },
+            totalIncome = cashflow.data?.let { Formatters.money(it.income, currency) } ?: "-",
+            totalExpense = cashflow.data?.let { Formatters.money(it.expense, currency) } ?: "-",
             isLoading = list.isLoading && list.data == null,
             errorMessage = error ?: list.error,
             editing = toEdit,
-            deleting = toDelete
+            deleting = toDelete,
+            currency = currency
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivityUiState(isLoading = true))
 
@@ -77,7 +82,7 @@ class ActivityViewModel : ViewModel() {
 
     fun onConfirmEdit(title: String, amount: String, category: String) {
         val target = editing.value ?: return
-        val value = amount.toLongOrNull() ?: return
+        val value = Formatters.inputToRupiah(amount, CurrencyRepository.rate.value, target.amountValue)?.takeIf { it > 0 } ?: return
         editing.value = null
         viewModelScope.launch {
             actionError.value = null

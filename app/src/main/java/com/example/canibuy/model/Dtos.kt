@@ -166,3 +166,11 @@ data class ProfilePatchDto(
     val emergencyReserve: Long? = null,
     val notificationsEnabled: Boolean? = null
 )
+
+@Serializable
+data class ExchangeRateDto(
+    val date: String,
+    val base: String,
+    val quote: String,
+    val rate: Double
+)

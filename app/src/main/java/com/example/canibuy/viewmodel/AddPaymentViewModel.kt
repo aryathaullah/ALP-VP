@@ -2,6 +2,8 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.CurrencyRate
+import com.example.canibuy.repository.CurrencyRepository
 import com.example.canibuy.repository.UpcomingPaymentRepository
 import com.example.canibuy.model.NewUpcomingPaymentDto
 import com.example.canibuy.service.toUserMessage
@@ -18,7 +20,8 @@ data class AddPaymentUiState(
     val status: String = "Planned",
     val iconName: String = "home",
     val isSaving: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val currency: CurrencyRate = CurrencyRepository.rate.value
 )
 
 class AddPaymentViewModel : ViewModel() {
@@ -30,7 +33,7 @@ class AddPaymentViewModel : ViewModel() {
     }
 
     fun onAmountChange(value: String) {
-        _uiState.update { it.copy(amount = value.filter { c -> c.isDigit() }.take(12), errorMessage = null) }
+        _uiState.update { it.copy(amount = Formatters.cleanAmountInput(value, it.currency), errorMessage = null) }
     }
 
     fun onDateChange(value: String) {
@@ -52,9 +55,9 @@ class AddPaymentViewModel : ViewModel() {
             _uiState.update { it.copy(errorMessage = "Please fill in all fields.") }
             return
         }
-        val amount = Formatters.digitsToAmount(state.amount)?.takeIf { it > 0 }
+        val amount = Formatters.inputToRupiah(state.amount, state.currency)?.takeIf { it > 0 }
         if (amount == null) {
-            _uiState.update { it.copy(errorMessage = "Enter an amount above Rp0.") }
+            _uiState.update { it.copy(errorMessage = "Enter an amount above ${Formatters.currencySymbol(state.currency)}0.") }
             return
         }
         val dueDate = Formatters.parseDateInput(state.dueDate)

@@ -2,6 +2,8 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.CurrencyRate
+import com.example.canibuy.repository.CurrencyRepository
 import com.example.canibuy.repository.ProfileRepository
 import com.example.canibuy.model.ProfileDto
 import com.example.canibuy.model.ProfilePatchDto
@@ -24,7 +26,9 @@ data class UserProfile(
     val currency: String = "IDR (Rupiah)",
     val allowanceCycle: String = "-",
     val emergencyReserve: String = "-",
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    val emergencyReserveInput: String = "",
+    val currencyRate: CurrencyRate = CurrencyRate()
 )
 
 data class ProfileUiState(
@@ -35,18 +39,24 @@ data class ProfileUiState(
 )
 
 /** Currency codes the backend stores, and how the screen names them. */
-private val currencyNames = mapOf(
+val currencyNames = mapOf(
     "IDR" to "IDR (Rupiah)",
     "USD" to "USD (US Dollar)",
-    "SGD" to "SGD (Singapore Dollar)"
+    "SGD" to "SGD (Singapore Dollar)",
+    "TWD" to "TWD (Taiwan Dollar)",
+    "CNY" to "CNY (Chinese Yuan)",
+    "AUD" to "AUD (Australian Dollar)"
 )
 
-private fun ProfileDto.toUi() = UserProfile(
+private fun ProfileDto.toUi(rate: CurrencyRate) = UserProfile(
     name = name.ifBlank { "Your name" },
     email = email,
-    currency = currencyNames[currency] ?: currency,
+    currency = (currencyNames[currency] ?: currency) +
+        if (rate.unavailable == currency) " · rate unavailable, showing ${rate.code}" else "",
     allowanceCycle = Formatters.allowanceCycle(allowanceDay),
-    emergencyReserve = Formatters.rupiah(emergencyReserve),
+    emergencyReserve = Formatters.money(emergencyReserve, rate),
+    emergencyReserveInput = Formatters.amountInput(emergencyReserve, rate),
+    currencyRate = rate,
     notificationsEnabled = notificationsEnabled
 )
 
@@ -57,10 +67,11 @@ class ProfileViewModel : ViewModel() {
     val uiState: StateFlow<ProfileUiState> = combine(
         ProfileRepository.profile,
         _activeEditField,
-        _actionError
-    ) { profile, editField, actionError ->
+        _actionError,
+        CurrencyRepository.rate
+    ) { profile, editField, actionError, rate ->
         ProfileUiState(
-            profile = profile.data?.toUi() ?: UserProfile(),
+            profile = profile.data?.toUi(rate) ?: UserProfile(),
             activeEditField = editField,
             isLoading = profile.isLoading && profile.data == null,
             errorMessage = actionError ?: profile.error
@@ -111,7 +122,8 @@ class ProfileViewModel : ViewModel() {
     }
 
     fun onSaveEmergencyReserve(amountDigits: String) {
-        save(ProfilePatchDto(emergencyReserve = Formatters.digitsToAmount(amountDigits) ?: 0L))
+        val original = ProfileRepository.profile.value.data?.emergencyReserve
+        save(ProfilePatchDto(emergencyReserve = Formatters.inputToRupiah(amountDigits, CurrencyRepository.rate.value, original) ?: 0L))
         _activeEditField.value = null
     }
 

@@ -1,5 +1,7 @@
 package com.example.canibuy.ui.screen
 
+import com.example.canibuy.viewmodel.Formatters
+import com.example.canibuy.repository.CurrencyRate
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -94,6 +96,7 @@ fun ActivityScreen(
     uiState.editing?.let { transaction ->
         EditTransactionDialog(
             transaction = transaction,
+            currency = uiState.currency,
             onDismiss = viewModel::onDismissEdit,
             onSave = viewModel::onConfirmEdit,
             onDelete = viewModel::onDeleteFromEdit
@@ -255,14 +258,15 @@ private fun SummaryCard(
 @Composable
 private fun EditTransactionDialog(
     transaction: Transaction,
+    currency: CurrencyRate,
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit,
     onDelete: () -> Unit
 ) {
     var title by remember { mutableStateOf(transaction.title) }
-    var amount by remember { mutableStateOf(transaction.amount.filter { it.isDigit() }) }
+    var amount by remember { mutableStateOf(Formatters.amountInput(transaction.amountValue, currency)) }
     var category by remember { mutableStateOf(transaction.category) }
-    val canSave = title.isNotBlank() && category.isNotBlank() && (amount.toLongOrNull() ?: 0) > 0
+    val canSave = title.isNotBlank() && category.isNotBlank() && (Formatters.inputToRupiah(amount, currency) ?: 0) > 0
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -277,9 +281,9 @@ private fun EditTransactionDialog(
                 )
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = { amount = it.filter { c -> c.isDigit() }.take(12) },
-                    label = { Text("Amount (Rp)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    onValueChange = { amount = Formatters.cleanAmountInput(it, currency) },
+                    label = { Text("Amount (${Formatters.currencySymbol(currency)})") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
                 OutlinedTextField(

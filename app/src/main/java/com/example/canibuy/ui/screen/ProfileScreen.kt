@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import com.example.canibuy.viewmodel.Formatters
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -69,6 +70,7 @@ import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.ProfileEditField
 import com.example.canibuy.viewmodel.ProfileUiState
 import com.example.canibuy.viewmodel.ProfileViewModel
+import com.example.canibuy.viewmodel.currencyNames
 
 @Composable
 fun ProfileScreen(
@@ -287,13 +289,13 @@ fun ProfileContent(
         }
 
         ProfileEditField.CURRENCY -> {
-            var selectedCurrency by remember { mutableStateOf(profile.currency) }
+            var selectedCurrency by remember { mutableStateOf(currencyNames.values.firstOrNull { profile.currency.startsWith(it) } ?: profile.currency) }
             AlertDialog(
                 onDismissRequest = onDismissEdit,
                 title = { Text("Select Currency") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("IDR (Rupiah)", "USD (US Dollar)", "SGD (Singapore Dollar)").forEach { curr ->
+                        currencyNames.values.forEach { curr ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable { selectedCurrency = curr }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -332,16 +334,16 @@ fun ProfileContent(
         }
 
         ProfileEditField.EMERGENCY_RESERVE -> {
-            var reserve by remember { mutableStateOf(profile.emergencyReserve.filter { it.isDigit() }) }
+            var reserve by remember { mutableStateOf(profile.emergencyReserveInput) }
             AlertDialog(
                 onDismissRequest = onDismissEdit,
                 title = { Text("Emergency Reserve") },
                 text = {
                     OutlinedTextField(
                         value = reserve,
-                        onValueChange = { reserve = it.filter { c -> c.isDigit() } },
-                        label = { Text("Amount (Rp)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        onValueChange = { reserve = Formatters.cleanAmountInput(it, profile.currencyRate) },
+                        label = { Text("Amount (${Formatters.currencySymbol(profile.currencyRate)})") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true
                     )
                 },

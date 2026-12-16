@@ -321,11 +321,11 @@ private fun CanIBuyCard(
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                     textStyle = TextStyle(color = TextPrimary, fontFamily = UrbanistFontFamily, fontSize = 15.sp),
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onCheckPrice() }),
                     decorationBox = { field ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Rp ", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
+                            Text("${uiState.currencySymbol} ", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
                             Box {
                                 if (uiState.priceInput.isEmpty()) {
                                     Text("Item price", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
