@@ -24,7 +24,16 @@ data class HomeUiState(
     val projectedEndBalance: String = "-",
     val isOnTrack: Boolean = true,
     val upcomingPayments: List<UpcomingPayment> = emptyList(),
-    val recentTransactions: List<Transaction> = emptyList()
+    val recentTransactions: List<Transaction> = emptyList(),
+    val priceInput: String = "",
+    val isChecking: Boolean = false,
+    val canIBuy: CanIBuyResult? = null
+)
+
+data class CanIBuyResult(
+    val verdict: String,
+    val title: String,
+    val message: String
 )
 
 class HomeViewModel : ViewModel() {
@@ -59,6 +68,47 @@ class HomeViewModel : ViewModel() {
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = e.toUserMessage())
             }
+        }
+    }
+
+    fun onPriceChange(value: String) {
+        _uiState.value = _uiState.value.copy(priceInput = value.filter { it.isDigit() }.take(12), canIBuy = null)
+    }
+
+    fun onCheckPrice() {
+        val price = _uiState.value.priceInput.toLongOrNull() ?: 0
+        if (price <= 0) {
+            _uiState.value = _uiState.value.copy(
+                canIBuy = CanIBuyResult("ERROR", "Enter a price", "Type how much the item costs.")
+            )
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isChecking = true, canIBuy = null)
+            val result = try {
+                val simulation = BudgetRepository.simulate(price)
+                val date = Formatters.displayDate(simulation.nextAllowanceDate)
+                when (simulation.verdict) {
+                    "SAFE" -> CanIBuyResult(
+                        "SAFE",
+                        "Yes, you can buy it",
+                        "You'll still have ${Formatters.rupiah(simulation.remainingTodayAfter)} left to spend today."
+                    )
+                    "CAREFUL" -> CanIBuyResult(
+                        "CAREFUL",
+                        "You can, but be careful",
+                        "It's over today's limit. Your daily budget drops to ${Formatters.rupiah(simulation.tomorrowBudget)} until $date."
+                    )
+                    else -> CanIBuyResult(
+                        "NOT_YET",
+                        "Not yet",
+                        "You'd run out of money before your allowance on $date."
+                    )
+                }
+            } catch (e: Exception) {
+                CanIBuyResult("ERROR", "Couldn't check", e.toUserMessage())
+            }
+            _uiState.value = _uiState.value.copy(isChecking = false, canIBuy = result)
         }
     }
 }

@@ -1,6 +1,14 @@
 package com.example.canibuy.ui.screen
 
 import androidx.compose.foundation.background
+import com.example.canibuy.ui.theme.YellowWarning
+import com.example.canibuy.ui.theme.RedExpense
+import com.example.canibuy.ui.theme.CardWhite
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -86,6 +94,8 @@ fun HomeScreen(
     HomeContent(
         uiState = uiState,
         onRetry = viewModel::loadBudget,
+        onPriceChange = viewModel::onPriceChange,
+        onCheckPrice = viewModel::onCheckPrice,
         onUpcomingClick = onUpcomingClick,
         onNotificationsClick = onNotificationsClick,
         onHistoryClick = onHistoryClick
@@ -96,6 +106,8 @@ fun HomeScreen(
 fun HomeContent(
     uiState: HomeUiState,
     onRetry: () -> Unit = {},
+    onPriceChange: (String) -> Unit = {},
+    onCheckPrice: () -> Unit = {},
     onUpcomingClick: () -> Unit,
     onNotificationsClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {}
@@ -116,6 +128,12 @@ fun HomeContent(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
+            CanIBuyCard(
+                uiState = uiState,
+                onPriceChange = onPriceChange,
+                onCheckPrice = onCheckPrice
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SectionHeader("Upcoming Bills", onViewAll = onUpcomingClick)
                 if (uiState.upcomingPayments.isEmpty()) {
@@ -273,6 +291,76 @@ private fun predictionText(uiState: HomeUiState): String {
         uiState.isLoading -> "Calculating your budget..."
         uiState.isOnTrack -> "At your usual pace, you'll still have ${uiState.projectedEndBalance} left when your allowance arrives on ${uiState.nextAllowance}."
         else -> "At your usual pace, you'll be ${uiState.projectedEndBalance} short before your allowance on ${uiState.nextAllowance}. Try spending a little less each day."
+    }
+}
+
+@Composable
+private fun CanIBuyCard(
+    uiState: HomeUiState,
+    onPriceChange: (String) -> Unit,
+    onCheckPrice: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader("Ask Here!")
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(CardWhite)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicTextField(
+                    value = uiState.priceInput,
+                    onValueChange = onPriceChange,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(CircleShape)
+                        .background(BackgroundAlabaster)
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                    textStyle = TextStyle(color = TextPrimary, fontFamily = UrbanistFontFamily, fontSize = 15.sp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onCheckPrice() }),
+                    decorationBox = { field ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Rp ", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
+                            Box {
+                                if (uiState.priceInput.isEmpty()) {
+                                    Text("Item price", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
+                                }
+                                field()
+                            }
+                        }
+                    }
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    if (uiState.isChecking) "..." else "Check",
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(EmeraldPrimary)
+                        .clickable(enabled = !uiState.isChecking, onClick = onCheckPrice)
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                    color = Color.White,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            }
+            uiState.canIBuy?.let { result ->
+                val color = when (result.verdict) {
+                    "SAFE" -> GreenSuccess
+                    "CAREFUL" -> YellowWarning
+                    else -> RedExpense
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(result.title, color = color, fontFamily = UrbanistFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(result.message, color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp, lineHeight = 22.sp)
+                }
+            }
+        }
     }
 }
 
