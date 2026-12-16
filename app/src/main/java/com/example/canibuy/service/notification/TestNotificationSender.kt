@@ -34,8 +34,10 @@ object TestNotificationSender {
     )
 
     /**
-     * myBCA samples first (parsed by BcaNotificationParser), then e-wallet ones that no parser
-     * handles yet, so they show up as not parsed and are never saved.
+     * Mostly incoming money, so testing tops the balance up instead of draining it: the cycle
+     * starts with income and only two small expenses are mixed in. All myBCA samples are parsed
+     * by BcaNotificationParser; the e-wallet ones at the end have no parser yet, so they show up
+     * as not parsed and are never saved.
      * Dates are generated from "now" so the parsed date looks realistic.
      */
     private fun buildSamples(): List<SampleAlert> {
@@ -56,25 +58,14 @@ object TestNotificationSender {
         //   Transaksi [Jenis Transaksi] sebesar Rp[Nominal] ke [Nama Penerima/Merchant] berhasil.
         return listOf(
             SampleAlert(
-                title = "Catatan Finansial",
-                body = "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja.",
-                subText = ""
-            ),
-            SampleAlert(
-                title = "Catatan Finansial",
-                body = "Pemasukan sebesar IDR 5,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening.",
-                subText = ""
-            ),
-            SampleAlert(
-                title = "Catatan Finansial",
-                // Guessed: outgoing transfer with a masked recipient (not yet seen on a real device)
-                body = "Pengeluaran sebesar IDR 1,250,000.00 ke ***BUDI SA****O di kategori Transfer Rekening.",
-                subText = ""
-            ),
-            SampleAlert(
                 title = "myBCA",
-                body = "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari BUDI SANTOSO pada $date $time.",
+                body = "Dana masuk sebesar Rp2.500.000,00 ke rekening 1234 dari BUDI SANTOSO pada $date $time.",
                 subText = "myBCA"
+            ),
+            SampleAlert(
+                title = "Catatan Finansial",
+                body = "Pemasukan sebesar IDR 750,000.00 dari ***PAY INTE*****ON di kategori Transfer Rekening.",
+                subText = ""
             ),
             SampleAlert(
                 title = "myBCA",
@@ -83,22 +74,22 @@ object TestNotificationSender {
             ),
             SampleAlert(
                 title = "myBCA",
-                body = "Transaksi Transfer sebesar Rp150.000,00 ke KOS IBU SARI berhasil.",
+                body = "Dana masuk sebesar Rp1.250.000,00 ke rekening 1234 dari ANDI WIJAYA pada $textDate $dottedTime WIB.",
                 subText = "myBCA"
             ),
             SampleAlert(
-                title = "myBCA",
-                body = "Transaksi Top Up GoPay sebesar Rp100.000,00 ke GOPAY CUSTOMER berhasil.",
-                subText = "myBCA"
+                title = "Catatan Finansial",
+                body = "Pemasukan sebesar IDR 500,000.00 dari ***SITI RA****I di kategori Transfer Rekening.",
+                subText = ""
+            ),
+            SampleAlert(
+                title = "Catatan Finansial",
+                body = "Pengeluaran sebesar IDR 20,000.00 di kategori Belanja.",
+                subText = ""
             ),
             SampleAlert(
                 title = "myBCA",
-                body = "Transaksi Pembayaran Tagihan PLN sebesar Rp345.670,00 ke PLN POSTPAID berhasil.",
-                subText = "myBCA"
-            ),
-            SampleAlert(
-                title = "myBCA",
-                body = "Dana masuk sebesar Rp50.000,00 ke rekening 1234 dari ANDI WIJAYA pada $textDate $dottedTime WIB.",
+                body = "Dana masuk sebesar Rp1.000.000,00 ke rekening 1234 dari BUDI SANTOSO pada $date $time.",
                 subText = "myBCA"
             ),
             SampleAlert(
