@@ -48,6 +48,9 @@ interface CanIBuyApiService {
     @GET("budget/today")
     suspend fun budgetToday(): BudgetTodayDto
 
+    @POST("budget/simulate")
+    suspend fun simulate(@Body body: SimulationRequestDto): SimulationDto
+
     // ---- Upcoming payments ----
 
     @GET("upcoming-payments")

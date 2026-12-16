@@ -90,6 +90,20 @@ data class BudgetTodayDto(
     val trainingDays: Int
 )
 
+@Serializable
+data class SimulationRequestDto(val price: Long)
+
+@Serializable
+data class SimulationDto(
+    val price: Long,
+    val verdict: String,
+    val remainingTodayBefore: Long,
+    val remainingTodayAfter: Long,
+    val tomorrowBudget: Long,
+    val projectedEndBalance: Long,
+    val nextAllowanceDate: String
+)
+
 
 
 // ---- Upcoming payments ----
