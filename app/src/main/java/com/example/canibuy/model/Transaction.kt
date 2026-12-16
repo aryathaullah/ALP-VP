@@ -8,5 +8,6 @@ data class Transaction(
     val amount: String,
     val isIncome: Boolean,
     /** "MANUAL" or the bank parser id, e.g. "bca". */
-    val source: String = "MANUAL"
+    val source: String = "MANUAL",
+    val amountValue: Long = 0L
 )

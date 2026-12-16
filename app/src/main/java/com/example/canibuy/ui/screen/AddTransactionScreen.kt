@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import com.example.canibuy.viewmodel.Formatters
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -124,9 +125,9 @@ fun AddTransactionContent(
             value = uiState.amount,
             onValueChange = onAmountChange,
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Amount (Rp)") },
+            label = { Text("Amount (${Formatters.currencySymbol(uiState.currency)})") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = EmeraldPrimary,

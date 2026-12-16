@@ -1,5 +1,7 @@
 package com.example.canibuy.ui.screen
 
+import com.example.canibuy.viewmodel.Formatters
+import com.example.canibuy.repository.CurrencyRate
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -211,6 +213,7 @@ fun UpcomingContent(
     uiState.editingPayment?.let { payment ->
         EditPaymentDialog(
             payment = payment,
+            currency = uiState.currency,
             onDismiss = onDismissEdit,
             onSave = { title, amount, date, status, iconName ->
                 onConfirmEdit(payment.id, title, amount, date, status, iconName)
@@ -300,11 +303,12 @@ private fun PaymentRow(
 @Composable
 private fun EditPaymentDialog(
     payment: UpcomingPayment,
+    currency: CurrencyRate,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, String) -> Unit
 ) {
     var title by remember { mutableStateOf(payment.title) }
-    var amount by remember { mutableStateOf(payment.amount.filter { it.isDigit() }) }
+    var amount by remember { mutableStateOf(Formatters.amountInput(payment.amountValue, currency)) }
     var date by remember { mutableStateOf(payment.date) }
     var status by remember { mutableStateOf(payment.status) }
 
@@ -321,9 +325,9 @@ private fun EditPaymentDialog(
                 )
                 OutlinedTextField(
                     value = amount,
-                    onValueChange = { amount = it.filter { c -> c.isDigit() } },
-                    label = { Text("Amount (Rp)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    onValueChange = { amount = Formatters.cleanAmountInput(it, currency) },
+                    label = { Text("Amount (${Formatters.currencySymbol(currency)})") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
                 OutlinedTextField(
