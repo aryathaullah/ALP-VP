@@ -1,7 +1,11 @@
-package com.example.canibuy.notification
+package com.example.canibuy.service.notification
 
 import android.app.Notification
 import android.service.notification.StatusBarNotification
+import com.example.canibuy.BuildConfig
+import com.example.canibuy.service.notification.parser.BankNotification
+import com.example.canibuy.service.notification.parser.BankParserRegistry
+import com.example.canibuy.service.notification.parser.ParsedBankTransaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,8 +21,15 @@ data class CapturedNotification(
     val subText: String,
     val postTimeFormatted: String,
     val eventType: String,
-    val parsed: ParsedBankTransaction? = null
-)
+    val parsed: ParsedBankTransaction? = null,
+    /** Raw post time in epoch millis, used to build a unique id for syncing. */
+    val postTime: Long = 0L,
+    /** For the grabber's test notifications: the bank app they pretend to come from. */
+    val simulatedPackage: String? = null
+) {
+    /** The app the notification is treated as coming from. */
+    val sourcePackage: String get() = simulatedPackage ?: packageName
+}
 
 object NotificationGrabberStore {
     private val _captured = MutableStateFlow<List<CapturedNotification>>(emptyList())
@@ -58,9 +69,17 @@ object NotificationGrabberStore {
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
         val normalText = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
         val subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+        // Only our own test notifications may say which bank app they stand in for.
+        val simulated = if (packageName == BuildConfig.APPLICATION_ID) {
+            extras.getString(TestNotificationSender.EXTRA_SIMULATED_PACKAGE)
+        } else {
+            null
+        }
 
         val resolvedText = (bigText ?: normalText).orEmpty()
-        val parsed = BcaNotificationParser.parse(packageName, title, resolvedText, subText)
+        val parsed = BankParserRegistry.parse(
+            BankNotification(simulated ?: packageName, title, resolvedText, subText)
+        )
 
         return CapturedNotification(
             key = key,
@@ -70,7 +89,9 @@ object NotificationGrabberStore {
             subText = subText,
             postTimeFormatted = timeFormatter.format(Date(postTime)),
             eventType = eventType,
-            parsed = parsed
+            parsed = parsed,
+            postTime = postTime,
+            simulatedPackage = simulated
         )
     }
 }

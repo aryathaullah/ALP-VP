@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -57,9 +59,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.canibuy.data.CanIBuySampleData
+import com.example.canibuy.repository.CanIBuySampleData
 import com.example.canibuy.model.UpcomingPayment
 import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.widgets.AddFab
+import com.example.canibuy.ui.widgets.NavBarSpacer
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
@@ -82,6 +86,12 @@ fun UpcomingScreen(
     viewModel: UpcomingViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     UpcomingContent(
         uiState = uiState,
         onAddPaymentClick = onAddPaymentClick,
@@ -100,96 +110,102 @@ fun UpcomingContent(
     onAddPaymentClick: () -> Unit,
     onEditClick: (UpcomingPayment) -> Unit,
     onDismissEdit: () -> Unit,
-    onConfirmEdit: (Int, String, String, String, String, String) -> Unit,
+    onConfirmEdit: (String, String, String, String, String, String) -> Unit,
     onDeleteClick: (UpcomingPayment) -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundAlabaster)
-            .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Upcoming", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
-                Text("Payments you don't want to forget.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-            }
-            Button(
-                onClick = onAddPaymentClick,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(" Add", color = Color.White)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundAlabaster)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.linearGradient(colors = listOf(EmeraldPrimary, EmeraldDark)))
-                    .padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Bills", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+                    Text("Payments you don't want to forget.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent)
             ) {
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(LimeAccent),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .background(Brush.linearGradient(colors = listOf(EmeraldPrimary, EmeraldDark)))
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        Icons.Filled.CalendarMonth,
-                        contentDescription = null,
-                        tint = EmeraldDark,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Column(modifier = Modifier.padding(start = 14.dp)) {
-                    Text("NEXT 30 DAYS", color = LimeSoft, style = MaterialTheme.typography.labelSmall)
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(uiState.totalSummaryText, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(LimeAccent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.CalendarMonth,
+                            contentDescription = null,
+                            tint = EmeraldDark,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.padding(start = 14.dp)) {
+                        Text("COMING UP", color = LimeSoft, style = MaterialTheme.typography.labelSmall)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(uiState.totalSummaryText, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                    }
                 }
             }
-        }
 
-        Text("Your payments", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-                if (uiState.payments.isEmpty()) {
-                    Text(
-                        "No upcoming payments yet. Tap + Add to create one.",
-                        modifier = Modifier.padding(vertical = 16.dp),
-                        color = TextSecondary
-                    )
-                } else {
-                    uiState.payments.forEachIndexed { index, payment ->
-                        PaymentRow(
-                            payment = payment,
-                            onEditClick = { onEditClick(payment) },
-                            onDeleteClick = { onDeleteClick(payment) }
+            Text("Your payments", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, DividerLight)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp)) {
+                    if (uiState.payments.isEmpty()) {
+                        Text(
+                            if (uiState.isLoading) "Loading…" else "No upcoming payments yet. Tap + Add to create one.",
+                            modifier = Modifier.padding(vertical = 16.dp),
+                            color = TextSecondary
                         )
-                        if (index != uiState.payments.lastIndex) {
-                            HorizontalDivider(color = DividerLight)
+                    } else {
+                        uiState.payments.forEachIndexed { index, payment ->
+                            PaymentRow(
+                                payment = payment,
+                                onEditClick = { onEditClick(payment) },
+                                onDeleteClick = { onDeleteClick(payment) }
+                            )
+                            if (index != uiState.payments.lastIndex) {
+                                HorizontalDivider(color = DividerLight)
+                            }
                         }
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(72.dp))
+            NavBarSpacer()
         }
+
+        AddFab(
+            onClick = onAddPaymentClick,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 116.dp)
+        )
     }
 
     uiState.editingPayment?.let { payment ->

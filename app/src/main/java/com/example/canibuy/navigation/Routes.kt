@@ -3,6 +3,12 @@ package com.example.canibuy.navigation
 import kotlinx.serialization.Serializable
 
 @Serializable
+object LoginRoute
+
+@Serializable
+object RegisterRoute
+
+@Serializable
 object HomeRoute
 
 @Serializable

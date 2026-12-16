@@ -128,7 +128,7 @@ fun AddPaymentContent(
             onValueChange = onDateChange,
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Due date") },
-            placeholder = { Text("e.g. 15 Dec 2026") },
+            placeholder = { Text("e.g. 15 Dec 2026 or 15/12/2026") },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
             colors = fieldColors
@@ -164,11 +164,12 @@ fun AddPaymentContent(
 
         Button(
             onClick = onSaveClick,
+            enabled = !uiState.isSaving,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
         ) {
-            Text("Save payment", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            Text(if (uiState.isSaving) "Saving..." else "Save payment", style = MaterialTheme.typography.titleMedium, color = Color.White)
         }
     }
 }

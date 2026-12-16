@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.Edit
@@ -53,12 +55,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.canibuy.ui.widgets.NavBarSpacer
 import com.example.canibuy.ui.theme.BackgroundAlabaster
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.RedExpense
 import com.example.canibuy.ui.theme.SurfaceStone
 import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
@@ -69,9 +73,16 @@ import com.example.canibuy.viewmodel.ProfileViewModel
 @Composable
 fun ProfileScreen(
     onNotificationDemoClick: () -> Unit = {},
+    onLogout: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     ProfileContent(
         uiState = uiState,
         onNotificationChange = viewModel::onNotificationChange,
@@ -81,7 +92,8 @@ fun ProfileScreen(
         onSaveCurrency = viewModel::onSaveCurrency,
         onSaveAllowanceCycle = viewModel::onSaveAllowanceCycle,
         onSaveEmergencyReserve = viewModel::onSaveEmergencyReserve,
-        onNotificationDemoClick = onNotificationDemoClick
+        onNotificationDemoClick = onNotificationDemoClick,
+        onLogoutClick = onLogout
     )
 }
 
@@ -95,7 +107,8 @@ fun ProfileContent(
     onSaveCurrency: (String) -> Unit,
     onSaveAllowanceCycle: (String) -> Unit,
     onSaveEmergencyReserve: (String) -> Unit,
-    onNotificationDemoClick: () -> Unit = {}
+    onNotificationDemoClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
     val profile = uiState.profile
     val initialLetter = profile.name.firstOrNull()?.uppercase() ?: "U"
@@ -109,6 +122,7 @@ fun ProfileContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("Profile", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
         Card(
             modifier = Modifier
@@ -235,7 +249,23 @@ fun ProfileContent(
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            border = BorderStroke(1.dp, DividerLight),
+            onClick = onLogoutClick
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Log out", fontWeight = FontWeight.SemiBold, color = RedExpense, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = RedExpense)
+            }
+        }
+        NavBarSpacer()
     }
 
     when (uiState.activeEditField) {
@@ -292,7 +322,7 @@ fun ProfileContent(
                     OutlinedTextField(
                         value = cycle,
                         onValueChange = { cycle = it },
-                        label = { Text("Cycle (e.g. Every 20th, Weekly)") },
+                        label = { Text("Day of the month (e.g. 20)") },
                         singleLine = true
                     )
                 },

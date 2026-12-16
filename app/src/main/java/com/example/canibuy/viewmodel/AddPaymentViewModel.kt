@@ -1,12 +1,15 @@
 package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
-import com.example.canibuy.data.CanIBuyRepository
+import androidx.lifecycle.viewModelScope
+import com.example.canibuy.repository.UpcomingPaymentRepository
+import com.example.canibuy.model.NewUpcomingPaymentDto
+import com.example.canibuy.service.toUserMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.text.NumberFormat
-import java.util.Locale
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class AddPaymentUiState(
     val name: String = "",
@@ -14,6 +17,7 @@ data class AddPaymentUiState(
     val dueDate: String = "",
     val status: String = "Planned",
     val iconName: String = "home",
+    val isSaving: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -22,43 +26,59 @@ class AddPaymentViewModel : ViewModel() {
     val uiState: StateFlow<AddPaymentUiState> = _uiState.asStateFlow()
 
     fun onNameChange(value: String) {
-        _uiState.value = _uiState.value.copy(name = value, errorMessage = null)
+        _uiState.update { it.copy(name = value.take(100), errorMessage = null) }
     }
 
     fun onAmountChange(value: String) {
-        val digitsOnly = value.filter { it.isDigit() }
-        _uiState.value = _uiState.value.copy(amount = digitsOnly, errorMessage = null)
+        _uiState.update { it.copy(amount = value.filter { c -> c.isDigit() }.take(12), errorMessage = null) }
     }
 
     fun onDateChange(value: String) {
-        _uiState.value = _uiState.value.copy(dueDate = value, errorMessage = null)
+        _uiState.update { it.copy(dueDate = value, errorMessage = null) }
     }
 
     fun onStatusChange(value: String) {
-        _uiState.value = _uiState.value.copy(status = value)
+        _uiState.update { it.copy(status = value) }
     }
 
     fun onIconChange(value: String) {
-        _uiState.value = _uiState.value.copy(iconName = value)
+        _uiState.update { it.copy(iconName = value) }
     }
 
     fun onSaveClick(onSuccess: () -> Unit) {
         val state = _uiState.value
+        if (state.isSaving) return
         if (state.name.isBlank() || state.amount.isBlank() || state.dueDate.isBlank()) {
-            _uiState.value = state.copy(errorMessage = "Please fill in all fields.")
+            _uiState.update { it.copy(errorMessage = "Please fill in all fields.") }
+            return
+        }
+        val amount = Formatters.digitsToAmount(state.amount)?.takeIf { it > 0 }
+        if (amount == null) {
+            _uiState.update { it.copy(errorMessage = "Enter an amount above Rp0.") }
+            return
+        }
+        val dueDate = Formatters.parseDateInput(state.dueDate)
+        if (dueDate == null) {
+            _uiState.update { it.copy(errorMessage = "Use a date like 20 Dec 2026 or 20/12/2026.") }
             return
         }
 
-        val numericAmount = state.amount.toLongOrNull() ?: 0L
-        val formattedRupiah = "Rp" + NumberFormat.getInstance(Locale("id", "ID")).format(numericAmount)
-
-        CanIBuyRepository.addPayment(
-            title = state.name.trim(),
-            date = state.dueDate.trim(),
-            amount = formattedRupiah,
-            status = state.status,
-            iconName = state.iconName
-        )
-        onSuccess()
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null) }
+            val payment = NewUpcomingPaymentDto(
+                name = state.name.trim(),
+                amount = amount,
+                dueDate = dueDate.toString(),
+                status = state.status,
+                icon = state.iconName
+            )
+            runCatching { UpcomingPaymentRepository.create(payment) }.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSaving = false) }
+                    onSuccess()
+                },
+                onFailure = { e -> _uiState.update { it.copy(isSaving = false, errorMessage = e.toUserMessage()) } }
+            )
+        }
     }
 }

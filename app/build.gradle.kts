@@ -18,8 +18,6 @@ android {
         versionName = "1.0"
 
         buildConfigField("String", "BASE_URL", "\"http://localhost:3000/\"")
-        buildConfigField("String", "DEMO_EMAIL", "\"demo@canibuy.app\"")
-        buildConfigField("String", "DEMO_PASSWORD", "\"canibuy-demo\"")
     }
 
     buildFeatures {
