@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import com.example.canibuy.repository.NotificationTransactionSync
 import com.example.canibuy.navigation.AddPaymentRoute
 import com.example.canibuy.navigation.AddTransactionRoute
 import com.example.canibuy.navigation.AppNavHost
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        NotificationTransactionSync.start(this)
 
         setContent {
             CanIBuyTheme {

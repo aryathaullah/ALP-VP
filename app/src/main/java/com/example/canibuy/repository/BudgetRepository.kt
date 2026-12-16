@@ -1,12 +1,9 @@
 package com.example.canibuy.repository
 
-import com.example.canibuy.model.BudgetToday
 import com.example.canibuy.service.ApiClient
+import com.example.canibuy.model.BudgetTodayDto
 
-class BudgetRepository {
-    private val budgetService = ApiClient.budgetService
-
-    suspend fun getToday(): BudgetToday {
-        return budgetService.getToday(AuthRepository.token)
-    }
+/** Balance and bills until the next allowance, from the backend. */
+object BudgetRepository {
+    suspend fun today(): BudgetTodayDto = ApiClient.service.budgetToday()
 }

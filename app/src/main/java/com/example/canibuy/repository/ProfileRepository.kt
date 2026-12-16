@@ -1,48 +1,24 @@
 package com.example.canibuy.repository
 
-import com.example.canibuy.data.CanIBuyRepository
-import com.example.canibuy.model.ProfileRequest
-import com.example.canibuy.model.ProfileResponse
 import com.example.canibuy.service.ApiClient
+import com.example.canibuy.model.ProfileDto
+import com.example.canibuy.model.ProfilePatchDto
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-class ProfileRepository {
-    private val profileService = ApiClient.profileService
+/** The signed-in user's profile and settings on the backend. */
+object ProfileRepository {
+    private val _profile = MutableStateFlow(RemoteData<ProfileDto>())
+    val profile: StateFlow<RemoteData<ProfileDto>> = _profile.asStateFlow()
 
-    suspend fun load() {
-        show(profileService.get(AuthRepository.token))
+    fun clear() {
+        _profile.value = RemoteData()
     }
 
-    suspend fun update(request: ProfileRequest) {
-        show(profileService.update(AuthRepository.token, request))
-    }
+    suspend fun refresh() = _profile.load { ApiClient.service.profile() }
 
-    private fun show(response: ProfileResponse) {
-        CanIBuyRepository.updateProfile(
-            name = response.name.ifBlank { response.email.substringBefore("@") },
-            email = response.email,
-            currency = currencyLabel(response.currency),
-            allowanceCycle = "Every ${ordinal(response.allowanceDay)}",
-            emergencyReserve = formatRupiah(response.emergencyReserve),
-            notificationsEnabled = response.notificationsEnabled
-        )
-    }
-
-    private fun currencyLabel(code: String): String {
-        return when (code) {
-            "USD" -> "USD (US Dollar)"
-            "SGD" -> "SGD (Singapore Dollar)"
-            else -> "IDR (Rupiah)"
-        }
-    }
-
-    private fun ordinal(day: Int): String {
-        val suffix = when {
-            day in 11..13 -> "th"
-            day % 10 == 1 -> "st"
-            day % 10 == 2 -> "nd"
-            day % 10 == 3 -> "rd"
-            else -> "th"
-        }
-        return "$day$suffix"
-    }
+    suspend fun update(patch: ProfilePatchDto): ProfileDto =
+        ApiClient.service.updateProfile(patch).also { saved -> _profile.update { RemoteData(data = saved) } }
 }

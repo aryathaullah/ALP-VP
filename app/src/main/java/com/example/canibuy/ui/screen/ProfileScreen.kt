@@ -1,5 +1,6 @@
 package com.example.canibuy.ui.screen
 
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,6 +76,12 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     ProfileContent(
         uiState = uiState,
         onNotificationChange = viewModel::onNotificationChange,
@@ -114,6 +121,7 @@ fun ProfileContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("Profile", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
         Card(
             modifier = Modifier
@@ -313,7 +321,7 @@ fun ProfileContent(
                     OutlinedTextField(
                         value = cycle,
                         onValueChange = { cycle = it },
-                        label = { Text("Cycle (e.g. Every 20th, Weekly)") },
+                        label = { Text("Day of the month (e.g. 20)") },
                         singleLine = true
                     )
                 },

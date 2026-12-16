@@ -2,64 +2,83 @@ package com.example.canibuy.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.canibuy.data.CanIBuyRepository
-import com.example.canibuy.data.UserProfile
-import com.example.canibuy.model.ProfileRequest
 import com.example.canibuy.repository.ProfileRepository
+import com.example.canibuy.model.ProfileDto
+import com.example.canibuy.model.ProfilePatchDto
+import com.example.canibuy.service.toUserMessage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.*
 
 enum class ProfileEditField {
     USER_INFO, CURRENCY, ALLOWANCE_CYCLE, EMERGENCY_RESERVE
 }
 
-data class ProfileUiState(
-    val profile: UserProfile = UserProfile(),
-    val activeEditField: ProfileEditField? = null
+/** What the Profile screen shows, already formatted. */
+data class UserProfile(
+    val name: String = "",
+    val email: String = "",
+    val currency: String = "IDR (Rupiah)",
+    val allowanceCycle: String = "-",
+    val emergencyReserve: String = "-",
+    val notificationsEnabled: Boolean = true
 )
 
-class ProfileViewModel(
-    private val repository: ProfileRepository = ProfileRepository()
-) : ViewModel() {
+data class ProfileUiState(
+    val profile: UserProfile = UserProfile(),
+    val activeEditField: ProfileEditField? = null,
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null
+)
+
+/** Currency codes the backend stores, and how the screen names them. */
+private val currencyNames = mapOf(
+    "IDR" to "IDR (Rupiah)",
+    "USD" to "USD (US Dollar)",
+    "SGD" to "SGD (Singapore Dollar)"
+)
+
+private fun ProfileDto.toUi() = UserProfile(
+    name = name.ifBlank { "Your name" },
+    email = email,
+    currency = currencyNames[currency] ?: currency,
+    allowanceCycle = Formatters.allowanceCycle(allowanceDay),
+    emergencyReserve = Formatters.rupiah(emergencyReserve),
+    notificationsEnabled = notificationsEnabled
+)
+
+class ProfileViewModel : ViewModel() {
     private val _activeEditField = MutableStateFlow<ProfileEditField?>(null)
+    private val _actionError = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<ProfileUiState> = combine(
-        CanIBuyRepository.userProfile,
-        _activeEditField
-    ) { profile, editField ->
+        ProfileRepository.profile,
+        _activeEditField,
+        _actionError
+    ) { profile, editField, actionError ->
         ProfileUiState(
-            profile = profile,
-            activeEditField = editField
+            profile = profile.data?.toUi() ?: UserProfile(),
+            activeEditField = editField,
+            isLoading = profile.isLoading && profile.data == null,
+            errorMessage = actionError ?: profile.error
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ProfileUiState(profile = CanIBuyRepository.userProfile.value)
+        initialValue = ProfileUiState(isLoading = true)
     )
 
-    init {
-        viewModelScope.launch {
-            try {
-                repository.load()
-            } catch (e: Exception) {
-            }
-        }
+    fun refresh() {
+        viewModelScope.launch { ProfileRepository.refresh() }
     }
 
-    private fun save(request: ProfileRequest) {
-        viewModelScope.launch {
-            try {
-                repository.update(request)
-            } catch (e: Exception) {
-            }
-        }
-    }
-
-    fun onNotificationChange(value: Boolean) {
-        save(ProfileRequest(notificationsEnabled = value))
-    }
+    fun onNotificationChange(value: Boolean) = save(ProfilePatchDto(notificationsEnabled = value))
 
     fun onOpenEdit(field: ProfileEditField) {
+        _actionError.value = null
         _activeEditField.value = field
     }
 
@@ -68,28 +87,38 @@ class ProfileViewModel(
     }
 
     fun onSaveUserInfo(name: String, email: String) {
-        if (name.isNotBlank() && email.isNotBlank()) {
-            save(ProfileRequest(name = name.trim(), email = email.trim()))
+        if (name.isBlank() || email.isBlank()) {
+            _actionError.value = "Name and email can't be empty."
+        } else {
+            save(ProfilePatchDto(name = name.trim(), email = email.trim()))
         }
         _activeEditField.value = null
     }
 
     fun onSaveCurrency(currency: String) {
-        save(ProfileRequest(currency = currency.substringBefore(" ")))
+        save(ProfilePatchDto(currency = currency.take(3).uppercase()))
         _activeEditField.value = null
     }
 
     fun onSaveAllowanceCycle(cycle: String) {
-        val day = cycle.filter { it.isDigit() }.toIntOrNull()
-        if (day != null && day in 1..31) {
-            save(ProfileRequest(allowanceDay = day))
+        val day = Formatters.parseAllowanceDay(cycle)
+        if (day == null) {
+            _actionError.value = "Enter the day of the month your allowance arrives (1-31)."
+        } else {
+            save(ProfilePatchDto(allowanceDay = day))
         }
         _activeEditField.value = null
     }
 
     fun onSaveEmergencyReserve(amountDigits: String) {
-        val numeric = amountDigits.filter { it.isDigit() }.toLongOrNull() ?: 0L
-        save(ProfileRequest(emergencyReserve = numeric))
+        save(ProfilePatchDto(emergencyReserve = Formatters.digitsToAmount(amountDigits) ?: 0L))
         _activeEditField.value = null
+    }
+
+    private fun save(patch: ProfilePatchDto) {
+        viewModelScope.launch {
+            _actionError.value = null
+            runCatching { ProfileRepository.update(patch) }.onFailure { _actionError.value = it.toUserMessage() }
+        }
     }
 }

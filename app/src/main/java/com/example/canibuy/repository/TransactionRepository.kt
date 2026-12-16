@@ -1,37 +1,48 @@
 package com.example.canibuy.repository
 
-import com.example.canibuy.model.Transaction
 import com.example.canibuy.service.ApiClient
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.example.canibuy.service.CanIBuyApiService
+import com.example.canibuy.model.CashflowSummaryDto
+import com.example.canibuy.model.NewTransactionDto
+import com.example.canibuy.model.TransactionDto
+import com.example.canibuy.model.TransactionPatchDto
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-class TransactionRepository {
-    private val transactionService = ApiClient.transactionService
+/** Transactions CRUD on the backend, plus the cashflow summary shown on Home. */
+object TransactionRepository {
+    private val api: CanIBuyApiService get() = ApiClient.service
 
-    suspend fun getRecent(): List<Transaction> {
-        return transactionService.getAll(AuthRepository.token).mapIndexed { index, transaction ->
-            val isIncome = transaction.type == "INCOME"
-            Transaction(
-                id = index + 1,
-                title = transaction.description,
-                category = transaction.category,
-                date = formatDate(transaction.date),
-                amount = (if (isIncome) "+" else "-") + formatRupiah(transaction.amount),
-                isIncome = isIncome
-            )
-        }
+    private val _cashflow = MutableStateFlow(RemoteData<CashflowSummaryDto>())
+    val cashflow: StateFlow<RemoteData<CashflowSummaryDto>> = _cashflow.asStateFlow()
+
+    private val _transactions = MutableStateFlow(RemoteData<List<TransactionDto>>())
+    val transactions: StateFlow<RemoteData<List<TransactionDto>>> = _transactions.asStateFlow()
+
+    fun clear() {
+        _cashflow.value = RemoteData()
+        _transactions.value = RemoteData()
     }
 
-    private fun formatDate(iso: String): String {
-        val dateTime = Instant.parse(iso).atZone(ZoneId.systemDefault())
-        val time = dateTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-        val today = LocalDate.now()
-        return when (dateTime.toLocalDate()) {
-            today -> "Today, $time"
-            today.minusDays(1) -> "Yesterday, $time"
-            else -> dateTime.toLocalDate().format(displayDateFormat)
-        }
+    suspend fun refreshCashflow() = _cashflow.load { api.cashflowSummary(recent = 5) }
+
+    suspend fun refreshTransactions() = _transactions.load { api.listTransactions(limit = 200).items }
+
+    suspend fun create(transaction: NewTransactionDto): TransactionDto =
+        api.createTransaction(transaction).also { refreshAll() }
+
+    suspend fun update(id: String, patch: TransactionPatchDto): TransactionDto =
+        api.updateTransaction(id, patch).also { refreshAll() }
+
+    suspend fun delete(id: String) {
+        api.deleteTransaction(id).orThrow()
+        refreshAll()
+    }
+
+    private suspend fun refreshAll() {
+        refreshCashflow()
+        // Only reload the full list if a screen has already loaded it.
+        if (_transactions.value.data != null) refreshTransactions()
     }
 }

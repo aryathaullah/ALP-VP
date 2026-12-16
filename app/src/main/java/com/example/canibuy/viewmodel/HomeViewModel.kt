@@ -5,17 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.example.canibuy.model.Transaction
 import com.example.canibuy.model.UpcomingPayment
 import com.example.canibuy.repository.BudgetRepository
-import com.example.canibuy.repository.PaymentRepository
 import com.example.canibuy.repository.TransactionRepository
+import com.example.canibuy.repository.UpcomingPaymentRepository
+import com.example.canibuy.service.toUserMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlin.math.abs
 
 data class HomeUiState(
     val isLoading: Boolean = false,
@@ -30,11 +27,7 @@ data class HomeUiState(
     val recentTransactions: List<Transaction> = emptyList()
 )
 
-class HomeViewModel(
-    private val repository: BudgetRepository = BudgetRepository(),
-    private val paymentRepository: PaymentRepository = PaymentRepository(),
-    private val transactionRepository: TransactionRepository = TransactionRepository()
-) : ViewModel() {
+class HomeViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
@@ -42,37 +35,30 @@ class HomeViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             try {
-                val budget = repository.getToday()
-                val payments = paymentRepository.getUpcoming().take(3)
-                val transactions = transactionRepository.getRecent().take(5)
+                val budget = BudgetRepository.today()
+                UpcomingPaymentRepository.refresh()
+                TransactionRepository.refreshCashflow()
+                val payments = UpcomingPaymentRepository.payments.value.data.orEmpty()
+                    .filter { it.status != "Paid" }
+                    .map { it.toUi() }
+                    .take(3)
+                val transactions = TransactionRepository.cashflow.value.data?.recent.orEmpty()
+                    .map { it.toUi() }
+                    .take(5)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     upcomingPayments = payments,
                     recentTransactions = transactions,
                     userName = budget.userName,
-                    nextAllowance = formatDate(budget.nextAllowanceDate),
+                    nextAllowance = Formatters.displayDate(budget.nextAllowanceDate),
                     daysRemaining = "${budget.daysLeft} days",
-                    safeToSpend = formatRupiah(budget.remainingToday),
-                    projectedEndBalance = formatRupiah(kotlin.math.abs(budget.projectedEndBalance)),
+                    safeToSpend = Formatters.rupiah(budget.remainingToday),
+                    projectedEndBalance = Formatters.rupiah(abs(budget.projectedEndBalance)),
                     isOnTrack = budget.status == "ON_TRACK"
                 )
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isLoading = false,
-                    errorMessage = "Can't reach the server. Make sure the backend is running."
-                )
+                _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = e.toUserMessage())
             }
         }
-    }
-
-    private fun formatRupiah(amount: Long): String {
-        val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
-        val sign = if (amount < 0) "-" else ""
-        return "${sign}Rp${formatter.format(kotlin.math.abs(amount))}"
-    }
-
-    private fun formatDate(isoDate: String): String {
-        val date = Instant.parse(isoDate).atZone(ZoneId.systemDefault()).toLocalDate()
-        return date.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH))
     }
 }

@@ -1,5 +1,10 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.canibuy.repository.CanIBuySampleData
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,18 +69,40 @@ fun ActivityScreen(
     viewModel: ActivityViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     ActivityContent(
         uiState = uiState,
         onFilterChange = viewModel::onFilterChange,
-        onAddTransactionClick = onAddTransactionClick
+        onAddTransactionClick = onAddTransactionClick,
+        onTransactionClick = viewModel::onTransactionClick
     )
+
+    uiState.deleting?.let { transaction ->
+        AlertDialog(
+            onDismissRequest = viewModel::onDismissDelete,
+            title = { Text("Delete transaction?") },
+            text = { Text("\"${transaction.title}\" (${transaction.amount}) will be removed from your history.") },
+            confirmButton = {
+                TextButton(onClick = viewModel::onConfirmDelete) { Text("Delete", color = RedExpense) }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::onDismissDelete) { Text("Cancel", color = TextSecondary) }
+            }
+        )
+    }
 }
 
 @Composable
 fun ActivityContent(
     uiState: ActivityUiState,
     onFilterChange: (String) -> Unit,
-    onAddTransactionClick: () -> Unit
+    onAddTransactionClick: () -> Unit,
+    onTransactionClick: (Transaction) -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -103,19 +130,20 @@ fun ActivityContent(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SummaryCard(
                 title = "TOTAL INCOME",
-                amount = "Rp3.000.000",
+                amount = uiState.totalIncome,
                 iconUp = true,
                 modifier = Modifier.weight(1f)
             )
             SummaryCard(
                 title = "TOTAL EXPENSE",
-                amount = "Rp163.000",
+                amount = uiState.totalExpense,
                 iconUp = false,
                 modifier = Modifier.weight(1f)
             )
         }
 
         Text("Transactions", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+        uiState.errorMessage?.let { Text(it, color = RedExpense, style = MaterialTheme.typography.bodySmall) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "Income", "Expense").forEach { filter ->
                 FilterChip(
@@ -146,13 +174,17 @@ fun ActivityContent(
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp)) {
                 uiState.visibleTransactions.forEachIndexed { index, transaction ->
-                    TransactionRow(transaction)
+                    TransactionRow(transaction, onClick = { onTransactionClick(transaction) })
                     if (index != uiState.visibleTransactions.lastIndex) {
                         HorizontalDivider(color = DividerLight)
                     }
                 }
                 if (uiState.visibleTransactions.isEmpty()) {
-                    Text("No transactions to show.", modifier = Modifier.padding(16.dp), color = TextSecondary)
+                    Text(
+                        if (uiState.isLoading) "Loading…" else "No transactions to show.",
+                        modifier = Modifier.padding(16.dp),
+                        color = TextSecondary
+                    )
                 }
             }
         }
@@ -198,9 +230,9 @@ private fun SummaryCard(
 }
 
 @Composable
-private fun TransactionRow(transaction: Transaction) {
+private fun TransactionRow(transaction: Transaction, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -219,7 +251,15 @@ private fun TransactionRow(transaction: Transaction) {
         }
         Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
             Text(transaction.title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Text("${transaction.category} · ${transaction.date}", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            Text(
+                listOfNotNull(
+                    transaction.category,
+                    transaction.date,
+                    transaction.source.takeIf { it != "MANUAL" }?.uppercase()
+                ).joinToString(" · "),
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
         Text(
             transaction.amount,
@@ -234,6 +274,6 @@ private fun TransactionRow(transaction: Transaction) {
 @Composable
 fun ActivityContentPreview() {
     CanIBuyTheme {
-        ActivityContent(ActivityUiState(), {}, {})
+        ActivityContent(ActivityUiState(transactions = CanIBuySampleData.transactions), {}, {})
     }
 }
