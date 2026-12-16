@@ -60,6 +60,7 @@ import com.example.canibuy.ui.theme.LimeAccent
 import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
+import com.example.canibuy.ui.widgets.NavBarSpacer
 import com.example.canibuy.ui.widgets.GlassIconButton
 import com.example.canibuy.ui.widgets.ListRow
 import com.example.canibuy.ui.widgets.SectionHeader
@@ -102,7 +103,7 @@ fun HomeContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(BackgroundAlabaster)
             .verticalScroll(rememberScrollState())
     ) {
         BalanceHero(
@@ -148,6 +149,8 @@ fun HomeContent(
                 }
             }
         }
+
+        NavBarSpacer()
     }
 }
 

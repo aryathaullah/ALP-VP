@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
@@ -31,6 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.CardWhite
+import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
@@ -165,7 +171,7 @@ fun ListRow(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(BackgroundAlabaster),
+                .background(CardWhite),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(20.dp))
@@ -192,4 +198,24 @@ fun ListRow(
             fontSize = 15.sp
         )
     }
+}
+
+@Composable
+fun AddFab(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(60.dp)
+            .shadow(12.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.15f), spotColor = Color.Black.copy(alpha = 0.15f))
+            .clip(CircleShape)
+            .background(EmeraldPrimary)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Rounded.Add, contentDescription = "Add", tint = Color.White, modifier = Modifier.size(28.dp))
+    }
+}
+
+@Composable
+fun NavBarSpacer() {
+    Spacer(modifier = Modifier.navigationBarsPadding().height(96.dp))
 }

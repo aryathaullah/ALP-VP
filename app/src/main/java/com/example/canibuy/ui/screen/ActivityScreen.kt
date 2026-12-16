@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +38,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +56,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.canibuy.model.Transaction
 import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.widgets.AddFab
+import com.example.canibuy.ui.widgets.NavBarSpacer
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
@@ -82,6 +91,15 @@ fun ActivityScreen(
         onTransactionClick = viewModel::onTransactionClick
     )
 
+    uiState.editing?.let { transaction ->
+        EditTransactionDialog(
+            transaction = transaction,
+            onDismiss = viewModel::onDismissEdit,
+            onSave = viewModel::onConfirmEdit,
+            onDelete = viewModel::onDeleteFromEdit
+        )
+    }
+
     uiState.deleting?.let { transaction ->
         AlertDialog(
             onDismissRequest = viewModel::onDismissDelete,
@@ -104,90 +122,95 @@ fun ActivityContent(
     onAddTransactionClick: () -> Unit,
     onTransactionClick: (Transaction) -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundAlabaster)
-            .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Activity", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
-                Text("Your recent money movement.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundAlabaster)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Transaction", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+                    Text("Your recent money movement.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                }
             }
-            Button(
-                onClick = onAddTransactionClick,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(" Add", color = Color.White)
-            }
-        }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SummaryCard(
-                title = "TOTAL INCOME",
-                amount = uiState.totalIncome,
-                iconUp = true,
-                modifier = Modifier.weight(1f)
-            )
-            SummaryCard(
-                title = "TOTAL EXPENSE",
-                amount = uiState.totalExpense,
-                iconUp = false,
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Text("Transactions", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
-        uiState.errorMessage?.let { Text(it, color = RedExpense, style = MaterialTheme.typography.bodySmall) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("All", "Income", "Expense").forEach { filter ->
-                FilterChip(
-                    selected = uiState.selectedFilter == filter,
-                    onClick = { onFilterChange(filter) },
-                    label = { Text(filter, style = MaterialTheme.typography.labelMedium) },
-                    shape = RoundedCornerShape(50),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = EmeraldPrimary,
-                        selectedLabelColor = Color.White,
-                        containerColor = CardWhite,
-                        labelColor = TextSecondary
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = uiState.selectedFilter == filter,
-                        borderColor = DividerLight
-                    )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SummaryCard(
+                    title = "TOTAL INCOME",
+                    amount = uiState.totalIncome,
+                    iconUp = true,
+                    modifier = Modifier.weight(1f)
+                )
+                SummaryCard(
+                    title = "TOTAL EXPENSE",
+                    amount = uiState.totalExpense,
+                    iconUp = false,
+                    modifier = Modifier.weight(1f)
                 )
             }
-        }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp)) {
-                uiState.visibleTransactions.forEachIndexed { index, transaction ->
-                    TransactionRow(transaction, onClick = { onTransactionClick(transaction) })
-                    if (index != uiState.visibleTransactions.lastIndex) {
-                        HorizontalDivider(color = DividerLight)
-                    }
-                }
-                if (uiState.visibleTransactions.isEmpty()) {
-                    Text(
-                        if (uiState.isLoading) "Loading…" else "No transactions to show.",
-                        modifier = Modifier.padding(16.dp),
-                        color = TextSecondary
+            Text("Transactions", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+            uiState.errorMessage?.let { Text(it, color = RedExpense, style = MaterialTheme.typography.bodySmall) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("All", "Income", "Expense").forEach { filter ->
+                    FilterChip(
+                        selected = uiState.selectedFilter == filter,
+                        onClick = { onFilterChange(filter) },
+                        label = { Text(filter, style = MaterialTheme.typography.labelMedium) },
+                        shape = RoundedCornerShape(50),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = EmeraldPrimary,
+                            selectedLabelColor = Color.White,
+                            containerColor = CardWhite,
+                            labelColor = TextSecondary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = uiState.selectedFilter == filter,
+                            borderColor = DividerLight
+                        )
                     )
                 }
             }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                border = BorderStroke(1.dp, DividerLight)
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 14.dp)) {
+                    uiState.visibleTransactions.forEachIndexed { index, transaction ->
+                        TransactionRow(transaction, onClick = { onTransactionClick(transaction) })
+                        if (index != uiState.visibleTransactions.lastIndex) {
+                            HorizontalDivider(color = DividerLight)
+                        }
+                    }
+                    if (uiState.visibleTransactions.isEmpty()) {
+                        Text(
+                            if (uiState.isLoading) "Loading…" else "No transactions to show.",
+                            modifier = Modifier.padding(16.dp),
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(72.dp))
+            NavBarSpacer()
         }
+
+        AddFab(
+            onClick = onAddTransactionClick,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 20.dp, bottom = 116.dp)
+        )
     }
 }
 
@@ -227,6 +250,56 @@ private fun SummaryCard(
             Text(amount, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
         }
     }
+}
+
+@Composable
+private fun EditTransactionDialog(
+    transaction: Transaction,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit,
+    onDelete: () -> Unit
+) {
+    var title by remember { mutableStateOf(transaction.title) }
+    var amount by remember { mutableStateOf(transaction.amount.filter { it.isDigit() }) }
+    var category by remember { mutableStateOf(transaction.category) }
+    val canSave = title.isNotBlank() && category.isNotBlank() && (amount.toLongOrNull() ?: 0) > 0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit transaction") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it.take(100) },
+                    label = { Text("Description") },
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter { c -> c.isDigit() }.take(12) },
+                    label = { Text("Amount (Rp)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it.take(50) },
+                    label = { Text("Category") },
+                    singleLine = true
+                )
+                TextButton(onClick = onDelete) { Text("Delete transaction", color = RedExpense) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(title, amount, category) }, enabled = canSave) {
+                Text("Save", color = if (canSave) EmeraldPrimary else TextSecondary, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+        }
+    )
 }
 
 @Composable

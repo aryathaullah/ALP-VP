@@ -55,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.canibuy.ui.widgets.NavBarSpacer
 import com.example.canibuy.ui.theme.BackgroundAlabaster
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
@@ -264,7 +265,7 @@ fun ProfileContent(
                 Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = RedExpense)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        NavBarSpacer()
     }
 
     when (uiState.activeEditField) {
