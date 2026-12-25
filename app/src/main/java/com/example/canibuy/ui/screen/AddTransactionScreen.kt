@@ -1,52 +1,51 @@
 package com.example.canibuy.ui.screen
 
-import com.example.canibuy.viewmodel.Formatters
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.BackgroundNeutral
 import com.example.canibuy.ui.theme.CanIBuyTheme
-import com.example.canibuy.ui.theme.CardWhite
-import com.example.canibuy.ui.theme.DividerLight
-import com.example.canibuy.ui.theme.EmeraldPrimary
-import com.example.canibuy.ui.theme.TextPrimary
-import com.example.canibuy.ui.theme.TextSecondary
+import com.example.canibuy.ui.theme.QuicksandFontFamily
+import com.example.canibuy.ui.theme.TextNeutralMuted
+import com.example.canibuy.ui.theme.withFontFamily
+import com.example.canibuy.ui.widgets.FormButton
+import com.example.canibuy.ui.widgets.FormChips
+import com.example.canibuy.ui.widgets.FormError
+import com.example.canibuy.ui.widgets.FormField
+import com.example.canibuy.ui.widgets.FormHeader
+import com.example.canibuy.ui.widgets.FormLabel
+import com.example.canibuy.ui.widgets.SegmentedFilter
 import com.example.canibuy.viewmodel.AddTransactionUiState
 import com.example.canibuy.viewmodel.AddTransactionViewModel
+import com.example.canibuy.viewmodel.Formatters
 
 @Composable
 fun AddTransactionScreen(
@@ -81,107 +80,47 @@ fun AddTransactionContent(
     onSaveClick: () -> Unit,
     onCancel: () -> Unit
 ) {
-    val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = EmeraldPrimary,
-        selectedLabelColor = Color.White,
-        containerColor = CardWhite,
-        labelColor = TextSecondary
-    )
+    val categories = if (uiState.type == "Income") listOf("Income", "Transfer", "Gift") else listOf("Food", "Transport", "Shopping")
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundAlabaster)
-            .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onCancel) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextPrimary)
-            }
-            Text("Add transaction", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
-        }
-
-        Text("Choose transaction type", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Expense", "Income").forEach { type ->
-                FilterChip(
-                    selected = uiState.type == type,
-                    onClick = { onTypeChange(type) },
-                    label = { Text(type, style = MaterialTheme.typography.labelMedium) },
-                    shape = RoundedCornerShape(50),
-                    colors = chipColors,
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = uiState.type == type,
-                        borderColor = DividerLight
-                    )
-                )
-            }
-        }
-
-        OutlinedTextField(
-            value = uiState.amount,
-            onValueChange = onAmountChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Amount (${Formatters.currencySymbol(uiState.currency)})") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmeraldPrimary,
-                unfocusedBorderColor = DividerLight,
-                focusedContainerColor = CardWhite,
-                unfocusedContainerColor = CardWhite
-            )
-        )
-        OutlinedTextField(
-            value = uiState.description,
-            onValueChange = onDescriptionChange,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("Description") },
-            placeholder = { Text("e.g. Lunch, allowance, transport") },
-            singleLine = true,
-            shape = RoundedCornerShape(14.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = EmeraldPrimary,
-                unfocusedBorderColor = DividerLight,
-                focusedContainerColor = CardWhite,
-                unfocusedContainerColor = CardWhite
-            )
-        )
-
-        Text("Category", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val categories = if (uiState.type == "Income") listOf("Income", "Transfer", "Gift") else listOf("Food", "Transport", "Shopping")
-            categories.forEach { category ->
-                FilterChip(
-                    selected = uiState.category == category,
-                    onClick = { onCategoryChange(category) },
-                    label = { Text(category, style = MaterialTheme.typography.labelMedium) },
-                    shape = RoundedCornerShape(50),
-                    colors = chipColors,
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = uiState.category == category,
-                        borderColor = DividerLight
-                    )
-                )
-            }
-        }
-
-        Text("Date: Today", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-        uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-
-        Button(
-            onClick = onSaveClick,
-            enabled = !uiState.isSaving,
-            modifier = Modifier.fillMaxWidth().height(50.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+    MaterialTheme(typography = MaterialTheme.typography.withFontFamily(QuicksandFontFamily)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BackgroundNeutral)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Text(if (uiState.isSaving) "Saving..." else "Save transaction", style = MaterialTheme.typography.titleMedium, color = Color.White)
+            FormHeader("Add Transaction", onBack = onCancel)
+            SegmentedFilter(listOf("Expense", "Income"), uiState.type, onTypeChange)
+            FormField(
+                value = uiState.amount,
+                onValueChange = onAmountChange,
+                placeholder = "0",
+                label = "Amount (${Formatters.currencySymbol(uiState.currency)})",
+                icon = Icons.Outlined.Payments,
+                keyboardType = KeyboardType.Decimal
+            )
+            FormField(
+                value = uiState.description,
+                onValueChange = onDescriptionChange,
+                placeholder = "e.g. Lunch, allowance, transport",
+                label = "Description",
+                icon = Icons.Outlined.EditNote
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FormLabel("Category")
+                FormChips(categories.map { it to it }, uiState.category, onCategoryChange)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = TextNeutralMuted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Date: Today", color = TextNeutralMuted, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            FormError(uiState.errorMessage)
+            FormButton("Save Transaction", onSaveClick, isLoading = uiState.isSaving)
         }
     }
 }

@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.canibuy.repository.AuthRepository
+import com.example.canibuy.service.Session
 import com.example.canibuy.ui.screen.ActivityScreen
 import com.example.canibuy.ui.screen.AddPaymentScreen
 import com.example.canibuy.ui.screen.AddTransactionScreen
@@ -24,7 +25,7 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = LoginRoute,
+        startDestination = if (Session.token != null) HomeRoute else LoginRoute,
         modifier = modifier
     ) {
         composable<LoginRoute> {

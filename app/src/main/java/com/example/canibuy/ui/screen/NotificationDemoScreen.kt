@@ -64,7 +64,7 @@ import com.example.canibuy.service.notification.parser.TransactionDirection
 import com.example.canibuy.service.notification.parser.bca.BcaNotificationParser
 import com.example.canibuy.viewmodel.Formatters
 import com.example.canibuy.service.notification.TestNotificationSender
-import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.BackgroundNeutral
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
@@ -177,7 +177,7 @@ fun NotificationDemoContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundAlabaster)
+            .background(BackgroundNeutral)
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)

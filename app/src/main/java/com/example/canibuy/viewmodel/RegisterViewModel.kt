@@ -13,6 +13,7 @@ data class RegisterUiState(
     val name: String = "",
     val email: String = "",
     val password: String = "",
+    val confirmPassword: String = "",
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val isRegistered: Boolean = false
@@ -34,12 +35,17 @@ class RegisterViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(password = value, errorMessage = null)
     }
 
+    fun onConfirmPasswordChange(value: String) {
+        _uiState.value = _uiState.value.copy(confirmPassword = value, errorMessage = null)
+    }
+
     fun onRegister() {
         val state = _uiState.value
         val error = when {
             state.name.isBlank() -> "Enter your name."
             !state.email.contains("@") -> "Enter a valid email."
             state.password.length < 9 -> "Password must be at least 9 characters."
+            state.confirmPassword != state.password -> "Passwords do not match."
             else -> null
         }
         if (error != null) {

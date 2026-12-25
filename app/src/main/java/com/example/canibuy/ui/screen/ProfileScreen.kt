@@ -1,8 +1,14 @@
 package com.example.canibuy.ui.screen
 
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.rounded.MailOutline
+import androidx.compose.ui.res.vectorResource
+import com.example.canibuy.ui.widgets.FormChips
+import com.example.canibuy.ui.widgets.FormField
+import com.example.canibuy.ui.widgets.FormDialog
 import com.example.canibuy.viewmodel.Formatters
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,35 +18,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CurrencyExchange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Wallet
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,23 +43,40 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import com.example.canibuy.R
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.scale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.canibuy.ui.widgets.NavBarSpacer
-import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.BackgroundNeutral
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.CardWhite
-import com.example.canibuy.ui.theme.DividerLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.DividerNeutral
+import com.example.canibuy.ui.theme.GreenToggle
+import com.example.canibuy.ui.theme.IconNeutral
+import com.example.canibuy.ui.theme.QuicksandFontFamily
+import com.example.canibuy.ui.theme.TextNeutral
+import com.example.canibuy.ui.theme.TextNeutralMuted
+import com.example.canibuy.ui.theme.TextNeutralSoft
+import com.example.canibuy.ui.theme.withFontFamily
 import com.example.canibuy.ui.theme.RedExpense
-import com.example.canibuy.ui.theme.SurfaceStone
-import com.example.canibuy.ui.theme.TextPrimary
-import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.viewmodel.ProfileEditField
 import com.example.canibuy.viewmodel.ProfileUiState
 import com.example.canibuy.viewmodel.ProfileViewModel
@@ -112,160 +122,119 @@ fun ProfileContent(
     onNotificationDemoClick: () -> Unit = {},
     onLogoutClick: () -> Unit = {}
 ) {
+    MaterialTheme(typography = MaterialTheme.typography.withFontFamily(QuicksandFontFamily)) {
+        ProfileBody(
+            uiState = uiState,
+            onNotificationChange = onNotificationChange,
+            onOpenEdit = onOpenEdit,
+            onDismissEdit = onDismissEdit,
+            onSaveUserInfo = onSaveUserInfo,
+            onSaveCurrency = onSaveCurrency,
+            onSaveAllowanceCycle = onSaveAllowanceCycle,
+            onSaveEmergencyReserve = onSaveEmergencyReserve,
+            onNotificationDemoClick = onNotificationDemoClick,
+            onLogoutClick = onLogoutClick
+        )
+    }
+}
+
+@Composable
+private fun ProfileBody(
+    uiState: ProfileUiState,
+    onNotificationChange: (Boolean) -> Unit,
+    onOpenEdit: (ProfileEditField) -> Unit,
+    onDismissEdit: () -> Unit,
+    onSaveUserInfo: (String, String) -> Unit,
+    onSaveCurrency: (String) -> Unit,
+    onSaveAllowanceCycle: (String) -> Unit,
+    onSaveEmergencyReserve: (String) -> Unit,
+    onNotificationDemoClick: () -> Unit,
+    onLogoutClick: () -> Unit
+) {
     val profile = uiState.profile
     val initialLetter = profile.name.firstOrNull()?.uppercase() ?: "U"
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundAlabaster)
+            .background(BackgroundNeutral)
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Profile", style = MaterialTheme.typography.headlineSmall, color = TextPrimary)
+        Text(
+            text = "Profile",
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+            color = TextNeutralSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 8.dp)
+        )
         uiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
 
-        Card(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onOpenEdit(ProfileEditField.USER_INFO) },
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardWhite)
+                .clickable { onOpenEdit(ProfileEditField.USER_INFO) }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(EmeraldPrimary),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.size(60.dp).clip(CircleShape).background(EmeraldPrimary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(initialLetter, color = LimeAccent, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                }
-                Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text(profile.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
-                    Text(profile.email, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                }
-                Icon(Icons.Filled.Edit, contentDescription = "Edit Profile", tint = TextSecondary, modifier = Modifier.size(20.dp))
+                Text(initialLetter, color = LimeAccent, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
+            Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(profile.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = TextNeutral)
+                Text(profile.email, color = TextNeutralMuted, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+            }
+            Icon(RoundedChevron, contentDescription = "Edit Profile", tint = TextNeutralMuted, modifier = Modifier.size(16.dp))
         }
 
-        Text("Financial settings", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.CurrencyExchange, contentDescription = null, tint = EmeraldPrimary) },
-                    title = "Currency",
-                    value = profile.currency,
-                    onClick = { onOpenEdit(ProfileEditField.CURRENCY) }
-                )
-                HorizontalDivider(color = DividerLight)
-                ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.Wallet, contentDescription = null, tint = EmeraldPrimary) },
-                    title = "Allowance cycle",
-                    value = profile.allowanceCycle,
-                    onClick = { onOpenEdit(ProfileEditField.ALLOWANCE_CYCLE) }
-                )
-                HorizontalDivider(color = DividerLight)
-                ProfileSettingRow(
-                    icon = { Icon(Icons.Filled.Security, contentDescription = null, tint = EmeraldPrimary) },
-                    title = "Emergency reserve",
-                    value = profile.emergencyReserve,
-                    onClick = { onOpenEdit(ProfileEditField.EMERGENCY_RESERVE) }
-                )
-            }
+        ProfileMenuGroup {
+            ProfileMenuRow(painterResource(R.drawable.ic_currency), "Currency", iconTint = Color.Unspecified, iconSize = 18.dp) { onOpenEdit(ProfileEditField.CURRENCY) }
+            ProfileMenuDivider()
+            ProfileMenuRow(painterResource(R.drawable.ic_allowance_cycle), "Allowance Cycle", iconTint = Color.Unspecified, iconSize = 20.dp) { onOpenEdit(ProfileEditField.ALLOWANCE_CYCLE) }
+            ProfileMenuDivider()
+            ProfileMenuRow(Icons.Outlined.Shield, "Emergency Reserve") { onOpenEdit(ProfileEditField.EMERGENCY_RESERVE) }
         }
 
-        Text("Preferences", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
-        ) {
+        ProfileMenuGroup {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier.size(36.dp).clip(CircleShape).background(SurfaceStone),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Filled.NotificationsNone, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
-                }
-                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Notifications", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    Text("Payment and spending reminders", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                }
+                Icon(painterResource(R.drawable.ic_notifications), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(18.dp))
+                Text(
+                    text = "Notifications",
+                    style = ProfileMenuTextStyle(),
+                    color = TextNeutral,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp)
+                )
                 Switch(
                     checked = profile.notificationsEnabled,
                     onCheckedChange = onNotificationChange,
+                    modifier = Modifier.scale(0.8f),
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
-                        checkedTrackColor = EmeraldPrimary
+                        checkedTrackColor = GreenToggle,
+                        checkedBorderColor = GreenToggle,
+                        uncheckedThumbColor = Color.White,
+                        uncheckedTrackColor = DividerNeutral,
+                        uncheckedBorderColor = DividerNeutral
                     )
                 )
             }
+            // ProfileMenuDivider()
+            // ProfileMenuRow(Icons.Outlined.Science, "Notification grabber demo", onClick = onNotificationDemoClick)
         }
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight),
-            onClick = onNotificationDemoClick
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Notification Grabber Demo", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    Text("Test NotificationListenerService & output table", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("About CanIBuy", fontWeight = FontWeight.SemiBold, color = TextPrimary)
-                    Text("Version 1.0 · Functional CRUD", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            border = BorderStroke(1.dp, DividerLight),
-            onClick = onLogoutClick
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Log out", fontWeight = FontWeight.SemiBold, color = RedExpense, modifier = Modifier.weight(1f))
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = RedExpense)
-            }
+        ProfileMenuGroup {
+            ProfileMenuRow(painterResource(R.drawable.ic_help_support), "Help & Support", iconTint = Color.Unspecified, iconSize = 18.dp) {}
+            ProfileMenuDivider()
+            ProfileMenuRow(Icons.AutoMirrored.Outlined.Logout, "Log out", color = RedExpense, showChevron = false, onClick = onLogoutClick)
         }
         NavBarSpacer()
     }
@@ -274,113 +243,123 @@ fun ProfileContent(
         ProfileEditField.USER_INFO -> {
             var name by remember { mutableStateOf(profile.name) }
             var email by remember { mutableStateOf(profile.email) }
-            AlertDialog(
-                onDismissRequest = onDismissEdit,
-                title = { Text("Edit Profile") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Full Name") }, singleLine = true)
-                        OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
-                    }
-                },
-                confirmButton = { TextButton(onClick = { onSaveUserInfo(name, email) }) { Text("Save", color = EmeraldPrimary) } },
-                dismissButton = { TextButton(onClick = onDismissEdit) { Text("Cancel", color = TextSecondary) } }
-            )
+            FormDialog(title = "Edit Profile", onDismiss = onDismissEdit, confirmText = "Save", onConfirm = { onSaveUserInfo(name, email) }) {
+                FormField(name, { name = it }, "Full Name", label = "Full Name", icon = ImageVector.vectorResource(R.drawable.ic_person_line))
+                FormField(email, { email = it }, "Email", label = "Email", icon = Icons.Rounded.MailOutline, keyboardType = KeyboardType.Email)
+            }
         }
 
         ProfileEditField.CURRENCY -> {
             var selectedCurrency by remember { mutableStateOf(currencyNames.values.firstOrNull { profile.currency.startsWith(it) } ?: profile.currency) }
-            AlertDialog(
-                onDismissRequest = onDismissEdit,
-                title = { Text("Select Currency") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        currencyNames.values.forEach { curr ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().clickable { selectedCurrency = curr }.padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = selectedCurrency == curr,
-                                    onClick = { selectedCurrency = curr },
-                                    colors = RadioButtonDefaults.colors(selectedColor = EmeraldPrimary)
-                                )
-                                Text(curr, modifier = Modifier.padding(start = 8.dp))
-                            }
-                        }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { onSaveCurrency(selectedCurrency) }) { Text("Save", color = EmeraldPrimary) } },
-                dismissButton = { TextButton(onClick = onDismissEdit) { Text("Cancel", color = TextSecondary) } }
-            )
+            FormDialog(title = "Select Currency", onDismiss = onDismissEdit, confirmText = "Save", onConfirm = { onSaveCurrency(selectedCurrency) }) {
+                FormChips(currencyNames.values.map { it to it }, selectedCurrency) { selectedCurrency = it }
+            }
         }
 
         ProfileEditField.ALLOWANCE_CYCLE -> {
             var cycle by remember { mutableStateOf(profile.allowanceCycle) }
-            AlertDialog(
-                onDismissRequest = onDismissEdit,
-                title = { Text("Allowance Cycle") },
-                text = {
-                    OutlinedTextField(
-                        value = cycle,
-                        onValueChange = { cycle = it },
-                        label = { Text("Day of the month (e.g. 20)") },
-                        singleLine = true
-                    )
-                },
-                confirmButton = { TextButton(onClick = { onSaveAllowanceCycle(cycle) }) { Text("Save", color = EmeraldPrimary) } },
-                dismissButton = { TextButton(onClick = onDismissEdit) { Text("Cancel", color = TextSecondary) } }
-            )
+            FormDialog(title = "Allowance Cycle", onDismiss = onDismissEdit, confirmText = "Save", onConfirm = { onSaveAllowanceCycle(cycle) }) {
+                FormField(cycle, { cycle = it }, "e.g. 20", label = "Day of the month", icon = Icons.Outlined.CalendarToday, keyboardType = KeyboardType.Number)
+            }
         }
 
         ProfileEditField.EMERGENCY_RESERVE -> {
             var reserve by remember { mutableStateOf(profile.emergencyReserveInput) }
-            AlertDialog(
-                onDismissRequest = onDismissEdit,
-                title = { Text("Emergency Reserve") },
-                text = {
-                    OutlinedTextField(
-                        value = reserve,
-                        onValueChange = { reserve = Formatters.cleanAmountInput(it, profile.currencyRate) },
-                        label = { Text("Amount (${Formatters.currencySymbol(profile.currencyRate)})") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true
-                    )
-                },
-                confirmButton = { TextButton(onClick = { onSaveEmergencyReserve(reserve) }) { Text("Save", color = EmeraldPrimary) } },
-                dismissButton = { TextButton(onClick = onDismissEdit) { Text("Cancel", color = TextSecondary) } }
-            )
+            FormDialog(title = "Emergency Reserve", onDismiss = onDismissEdit, confirmText = "Save", onConfirm = { onSaveEmergencyReserve(reserve) }) {
+                FormField(
+                    reserve,
+                    { reserve = Formatters.cleanAmountInput(it, profile.currencyRate) },
+                    "0",
+                    label = "Amount (${Formatters.currencySymbol(profile.currencyRate)})",
+                    icon = Icons.Outlined.Payments,
+                    keyboardType = KeyboardType.Decimal
+                )
+            }
         }
 
         null -> Unit
     }
 }
 
+private val RoundedChevron = ImageVector.Builder("RoundedChevron", 24.dp, 24.dp, 24f, 24f)
+    .path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round
+    ) {
+        moveTo(9f, 5.5f)
+        lineTo(12.4f, 8.9f)
+        quadTo(15.5f, 12f, 12.4f, 15.1f)
+        lineTo(9f, 18.5f)
+    }
+    .build()
+
 @Composable
-private fun ProfileSettingRow(
-    icon: @Composable () -> Unit,
+private fun ProfileMenuGroup(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(CardWhite)
+            .padding(vertical = 4.dp)
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun ProfileMenuTextStyle() = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+
+@Composable
+private fun ProfileMenuDivider() {
+    HorizontalDivider(color = DividerNeutral, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun ProfileMenuRow(
+    icon: ImageVector,
     title: String,
-    value: String,
+    color: Color = TextNeutral,
+    showChevron: Boolean = true,
+    onClick: () -> Unit
+) {
+    ProfileMenuRow(rememberVectorPainter(icon), title, color, if (color == TextNeutral) IconNeutral else color, 18.dp, showChevron, onClick)
+}
+
+@Composable
+private fun ProfileMenuRow(
+    icon: Painter,
+    title: String,
+    color: Color = TextNeutral,
+    iconTint: Color = color,
+    iconSize: Dp = 18.dp,
+    showChevron: Boolean = true,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(vertical = 15.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier.size(36.dp).clip(CircleShape).background(SurfaceStone),
-            contentAlignment = Alignment.Center
-        ) {
-            icon()
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(iconSize))
+        Text(
+            text = title,
+            style = ProfileMenuTextStyle(),
+            color = color,
+            modifier = Modifier.padding(start = 30.dp - iconSize)
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        if (showChevron) {
+            Icon(
+                RoundedChevron,
+                contentDescription = null,
+                tint = TextNeutralMuted,
+                modifier = Modifier.padding(start = 4.dp).size(16.dp)
+            )
         }
-        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, color = TextPrimary)
-            Text(value, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
-        }
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = TextSecondary)
     }
 }
 

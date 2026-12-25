@@ -35,8 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -46,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.DividerLight
+import androidx.compose.ui.graphics.compositeOver
 import com.example.canibuy.ui.theme.EmeraldLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.LimeAccent
@@ -94,13 +97,14 @@ fun AuthAvatar(showAddBadge: Boolean = false) {
 }
 
 @Composable
-fun AuthHeader(title: String, subtitle: String) {
+fun AuthHeader(title: String, subtitle: String, fontFamily: FontFamily = UrbanistFontFamily) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = title,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
+            lineHeight = 34.sp,
             letterSpacing = (-0.5).sp,
             color = TextPrimary,
             textAlign = TextAlign.Center
@@ -108,7 +112,7 @@ fun AuthHeader(title: String, subtitle: String) {
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = subtitle,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontSize = 15.sp,
             lineHeight = 22.sp,
             color = TextSecondary,
@@ -124,15 +128,16 @@ fun AuthTextField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     keyboardType: KeyboardType = KeyboardType.Text,
-    isPassword: Boolean = false
+    isPassword: Boolean = false,
+    fontFamily: FontFamily = UrbanistFontFamily
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
-    val textStyle = TextStyle(fontFamily = UrbanistFontFamily, fontSize = 15.sp, color = TextPrimary)
+    val textStyle = TextStyle(fontFamily = fontFamily, fontSize = 15.sp, color = TextPrimary)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 15.sp,
             color = TextPrimary
@@ -173,11 +178,11 @@ fun AuthTextField(
 }
 
 @Composable
-fun AuthErrorText(message: String?) {
+fun AuthErrorText(message: String?, fontFamily: FontFamily = UrbanistFontFamily) {
     if (message != null) {
         Text(
             text = message,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontSize = 12.sp,
             color = RedExpense,
             modifier = Modifier.fillMaxWidth()
@@ -186,7 +191,7 @@ fun AuthErrorText(message: String?) {
 }
 
 @Composable
-fun AuthButton(text: String, isLoading: Boolean, onClick: () -> Unit) {
+fun AuthButton(text: String, isLoading: Boolean, onClick: () -> Unit, fontFamily: FontFamily = UrbanistFontFamily) {
     Button(
         onClick = onClick,
         enabled = !isLoading,
@@ -211,7 +216,7 @@ fun AuthButton(text: String, isLoading: Boolean, onClick: () -> Unit) {
         } else {
             Text(
                 text = text,
-                fontFamily = UrbanistFontFamily,
+                fontFamily = fontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp
             )
@@ -220,7 +225,7 @@ fun AuthButton(text: String, isLoading: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-fun AuthFooter(question: String, action: String, onActionClick: () -> Unit) {
+fun AuthFooter(question: String, action: String, onActionClick: () -> Unit, fontFamily: FontFamily = UrbanistFontFamily) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,13 +234,13 @@ fun AuthFooter(question: String, action: String, onActionClick: () -> Unit) {
     ) {
         Text(
             text = "$question ",
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontSize = 15.sp,
             color = TextSecondary
         )
         Text(
             text = action,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
             color = EmeraldLight,
@@ -243,3 +248,9 @@ fun AuthFooter(question: String, action: String, onActionClick: () -> Unit) {
         )
     }
 }
+
+val SpendableBackground = Brush.verticalGradient(
+    0f to EmeraldLight,
+    0.3f to EmeraldLight.copy(alpha = 0.55f).compositeOver(CardWhite),
+    0.6f to CardWhite
+)

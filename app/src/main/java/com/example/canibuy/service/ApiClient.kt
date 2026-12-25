@@ -1,7 +1,14 @@
 package com.example.canibuy.service
 
+import android.content.Context
+import android.content.SharedPreferences
+import android.util.Base64
+import androidx.core.content.edit
 import com.example.canibuy.BuildConfig
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -24,9 +31,26 @@ object ApiConfig {
 }
 
 object Session {
+    private var prefs: SharedPreferences? = null
+
     @Volatile
     var token: String? = null
+        set(value) {
+            field = value
+            prefs?.edit { if (value == null) remove("token") else putString("token", value) }
+        }
+
+    fun init(context: Context) {
+        prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+        token = prefs?.getString("token", null)?.takeUnless { it.isExpired() }
+    }
 }
+
+private fun String.isExpired(): Boolean = runCatching {
+    val payload = String(Base64.decode(split(".")[1], Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING))
+    val exp = Json.parseToJsonElement(payload).jsonObject["exp"]!!.jsonPrimitive.long
+    exp * 1000 <= System.currentTimeMillis() + 60_000
+}.getOrDefault(true)
 
 private class AuthInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -63,7 +87,7 @@ object ApiClient {
 /** A short message for the UI, for any error a backend call can throw. */
 fun Throwable.toUserMessage(): String = when (this) {
     is HttpException -> when (code()) {
-        401 -> "Your session has ended. Please sign in again."
+        401 -> "Your session has ended. Please log in again."
         404 -> "That item no longer exists"
         409 -> "That email is already used by another account"
         in 400..499 -> "The server didn't accept that (${code()})"
