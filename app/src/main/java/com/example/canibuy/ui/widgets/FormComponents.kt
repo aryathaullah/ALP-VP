@@ -29,6 +29,7 @@ import java.time.ZoneOffset
 import java.time.LocalDate
 import java.time.Instant
 import com.example.canibuy.viewmodel.Formatters
+import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.withFontFamily
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -77,6 +78,7 @@ fun FormField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val inputFont = if (keyboardType == KeyboardType.Decimal) UrbanistFontFamily else QuicksandFontFamily
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (label != null) FormLabel(label)
         BasicTextField(
@@ -85,7 +87,7 @@ fun FormField(
             singleLine = true,
             visualTransformation = visualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            textStyle = TextStyle(color = TextNeutral, fontFamily = QuicksandFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp),
+            textStyle = TextStyle(color = TextNeutral, fontFamily = inputFont, fontWeight = FontWeight.Medium, fontSize = 15.sp),
             cursorBrush = SolidColor(TextNeutral),
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
@@ -105,7 +107,7 @@ fun FormField(
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         if (value.isEmpty()) {
-                            Text(placeholder, color = TextNeutralMuted, fontFamily = QuicksandFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                            Text(placeholder, color = TextNeutralMuted, fontFamily = inputFont, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                         }
                         inner()
                     }

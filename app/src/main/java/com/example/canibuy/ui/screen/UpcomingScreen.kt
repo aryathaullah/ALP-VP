@@ -59,6 +59,7 @@ import com.example.canibuy.ui.theme.QuicksandFontFamily
 import com.example.canibuy.ui.theme.TextNeutral
 import com.example.canibuy.ui.theme.TextNeutralMuted
 import com.example.canibuy.ui.theme.TextNeutralSoft
+import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.withFontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -143,7 +144,7 @@ fun UpcomingContent(
                         Text(
                             moneyText(Formatters.money(unpaid.sumOf { it.amountValue }, uiState.currency)),
                             color = TextNeutral,
-                            style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, fontFeatureSettings = "tnum"),
+                            style = MaterialTheme.typography.displaySmall.copy(fontFamily = UrbanistFontFamily, fontSize = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, fontFeatureSettings = "tnum"),
                             modifier = Modifier.padding(top = 4.dp)
                         )
                         Text("Unpaid Bills", color = TextNeutralMuted, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
@@ -311,7 +312,7 @@ private fun PaymentRow(
         }
         Text(
             payment.amount,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = UrbanistFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Bold),
             color = TextNeutral
         )
     }

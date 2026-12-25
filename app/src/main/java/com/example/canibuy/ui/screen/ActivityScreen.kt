@@ -65,6 +65,7 @@ import com.example.canibuy.ui.theme.QuicksandFontFamily
 import com.example.canibuy.ui.theme.TextNeutral
 import com.example.canibuy.ui.theme.TextNeutralMuted
 import com.example.canibuy.ui.theme.TextNeutralSoft
+import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.withFontFamily
 import com.example.canibuy.ui.widgets.SegmentedFilter
 import com.example.canibuy.ui.widgets.moneyText
@@ -338,7 +339,7 @@ private fun CashflowTotal(
         Text(
             moneyText(amount, symbolSize = 16.sp),
             color = TextNeutral,
-            style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum")
+            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = UrbanistFontFamily, fontSize = 24.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp, fontFeatureSettings = "tnum")
         )
         Row(
             modifier = Modifier.padding(top = 4.dp),
@@ -416,7 +417,7 @@ private fun TransactionRow(transaction: Transaction, onClick: () -> Unit) {
         Text(
             transaction.amount,
             color = if (transaction.isIncome) GreenSuccess else TextNeutral,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = UrbanistFontFamily, fontSize = 14.sp, fontWeight = FontWeight.Bold),
             modifier = Modifier.padding(start = 12.dp)
         )
     }
