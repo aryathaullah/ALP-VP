@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.example.canibuy.ui.theme.BackgroundAlabaster
 import com.example.canibuy.ui.theme.CardWhite
 import com.example.canibuy.ui.theme.EmeraldPrimary
+import com.example.canibuy.ui.theme.QuicksandFontFamily
 import com.example.canibuy.ui.theme.UrbanistFontFamily
 import com.example.canibuy.ui.theme.TextPrimary
 import com.example.canibuy.ui.theme.TextSecondary
@@ -128,7 +129,7 @@ fun SectionHeader(title: String, onViewAll: (() -> Unit)? = null) {
             title,
             modifier = Modifier.weight(1f),
             color = TextPrimary,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = QuicksandFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
             letterSpacing = (-0.5).sp
@@ -141,7 +142,7 @@ fun SectionHeader(title: String, onViewAll: (() -> Unit)? = null) {
                     .clickable(onClick = onViewAll)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 color = TextSecondary,
-                fontFamily = UrbanistFontFamily,
+                fontFamily = QuicksandFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp
             )
@@ -184,11 +185,11 @@ fun ListRow(
             Text(
                 title,
                 color = TextPrimary,
-                fontFamily = UrbanistFontFamily,
+                fontFamily = QuicksandFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp
             )
-            Text(subtitle, color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 12.sp)
+            Text(subtitle, color = TextSecondary, fontFamily = QuicksandFontFamily, fontSize = 12.sp)
         }
         Text(
             amount,

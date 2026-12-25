@@ -1,8 +1,24 @@
 package com.example.canibuy.ui.screen
 
+import com.example.canibuy.R
+import androidx.compose.runtime.getValue
+import com.example.canibuy.ui.theme.DividerNeutral
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import android.app.Activity
+
 import androidx.compose.foundation.background
-import com.example.canibuy.ui.theme.YellowWarning
-import com.example.canibuy.ui.theme.RedExpense
+import com.example.canibuy.ui.theme.YellowOnDark
 import com.example.canibuy.ui.theme.CardWhite
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
@@ -26,52 +42,39 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.ShoppingBag
-import androidx.compose.material.icons.outlined.MusicNote
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.School
-import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.canibuy.model.Transaction
-import com.example.canibuy.model.UpcomingPayment
-import com.example.canibuy.ui.theme.BackgroundAlabaster
+import com.example.canibuy.ui.theme.BackgroundNeutral
 import com.example.canibuy.ui.theme.CanIBuyTheme
 import com.example.canibuy.ui.theme.EmeraldDark
 import com.example.canibuy.ui.theme.EmeraldLight
 import com.example.canibuy.ui.theme.EmeraldPrimary
 import com.example.canibuy.ui.theme.GreenSuccess
 import com.example.canibuy.ui.theme.LimeAccent
+import com.example.canibuy.ui.theme.RedSoftBg
+import com.example.canibuy.ui.theme.QuicksandFontFamily
+import com.example.canibuy.ui.theme.TextNeutralMuted
+import com.example.canibuy.ui.theme.TextNeutral
 import com.example.canibuy.ui.theme.UrbanistFontFamily
-import com.example.canibuy.ui.theme.TextPrimary
-import com.example.canibuy.ui.theme.TextSecondary
 import com.example.canibuy.ui.widgets.NavBarSpacer
-import com.example.canibuy.ui.widgets.GlassIconButton
-import com.example.canibuy.ui.widgets.ListRow
-import com.example.canibuy.ui.widgets.SectionHeader
 import com.example.canibuy.ui.widgets.amountText
 import com.example.canibuy.viewmodel.HomeUiState
 import com.example.canibuy.viewmodel.HomeViewModel
@@ -115,33 +118,25 @@ fun HomeContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BackgroundAlabaster)
+            .background(BackgroundNeutral)
             .verticalScroll(rememberScrollState())
     ) {
         BalanceHero(
             uiState = uiState,
             onNotificationsClick = onNotificationsClick,
-            onRetry = onRetry
+            onRetry = onRetry,
+            onPriceChange = onPriceChange,
+            onCheckPrice = onCheckPrice
         )
 
         Column(
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            CanIBuyCard(
-                uiState = uiState,
-                onPriceChange = onPriceChange,
-                onCheckPrice = onCheckPrice
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionHeader("Upcoming Bills", onViewAll = onUpcomingClick)
-                if (uiState.upcomingPayments.isEmpty()) {
-                    EmptyText("No upcoming bills yet")
-                }
-                uiState.upcomingPayments.forEach { payment ->
-                    ListRow(
-                        icon = paymentIcon(payment),
+            HomeSection("Upcoming Bills", onViewAll = onUpcomingClick, emptyText = "No upcoming bills yet".takeIf { uiState.upcomingPayments.isEmpty() }) {
+                uiState.upcomingPayments.forEachIndexed { index, payment ->
+                    if (index > 0) HomeDivider()
+                    HomeRow(
                         title = payment.title,
                         subtitle = "${payment.date} · ${payment.status}",
                         amount = payment.amount,
@@ -150,18 +145,14 @@ fun HomeContent(
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionHeader("Transactions", onViewAll = onHistoryClick)
-                if (uiState.recentTransactions.isEmpty()) {
-                    EmptyText("No transactions yet")
-                }
-                uiState.recentTransactions.forEach { transaction ->
-                    ListRow(
-                        icon = transactionIcon(transaction),
+            HomeSection("Transactions", onViewAll = onHistoryClick, emptyText = "No transactions yet".takeIf { uiState.recentTransactions.isEmpty() }) {
+                uiState.recentTransactions.forEachIndexed { index, transaction ->
+                    if (index > 0) HomeDivider()
+                    HomeRow(
                         title = transaction.title,
-                        subtitle = "${transaction.date} · ${transaction.category}",
+                        subtitle = "${transaction.category} · ${transaction.date}",
                         amount = transaction.amount,
-                        amountColor = if (transaction.isIncome) GreenSuccess else TextPrimary,
+                        amountColor = if (transaction.isIncome) GreenSuccess else TextNeutral,
                         onClick = onHistoryClick
                     )
                 }
@@ -176,41 +167,44 @@ fun HomeContent(
 private fun BalanceHero(
     uiState: HomeUiState,
     onNotificationsClick: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onPriceChange: (String) -> Unit,
+    onCheckPrice: () -> Unit
 ) {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val controller = WindowCompat.getInsetsController((view.context as Activity).window, view)
+        controller.isAppearanceLightStatusBars = false
+        onDispose { controller.isAppearanceLightStatusBars = true }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))
             .background(HeroGradient)
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
+            .padding(start = 20.dp, end = 20.dp, top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 16.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.20f)),
+                    .background(Color.White.copy(alpha = 0.14f))
+                    .clickable(onClick = onNotificationsClick),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    uiState.userName.take(1),
-                    color = Color.White,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
+                Icon(painterResource(R.drawable.ic_notifications), contentDescription = "Notifications", tint = Color.White, modifier = Modifier.size(20.dp))
             }
-            Spacer(Modifier.weight(1f))
-            GlassIconButton(Icons.Outlined.NotificationsNone, "Notifications", onNotificationsClick)
         }
 
         Spacer(Modifier.height(24.dp))
         Text(
-            "Safe to spend today",
+            "Safe to Spend Today",
             color = Color.White.copy(alpha = 0.75f),
-            fontFamily = UrbanistFontFamily,
+            fontFamily = QuicksandFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 15.sp
         )
@@ -240,7 +234,7 @@ private fun BalanceHero(
             Text(
                 "Allowance in ${uiState.daysRemaining}",
                 color = Color.White.copy(alpha = 0.9f),
-                fontFamily = UrbanistFontFamily,
+                fontFamily = QuicksandFontFamily,
                 fontSize = 12.sp
             )
         }
@@ -252,83 +246,28 @@ private fun BalanceHero(
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White.copy(alpha = 0.10f))
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                "Prediction",
-                color = Color.White,
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            Text(
-                predictionText(uiState),
-                color = Color.White.copy(alpha = 0.75f),
-                fontFamily = UrbanistFontFamily,
-                fontSize = 15.sp,
-                lineHeight = 22.sp
-            )
-            if (uiState.errorMessage != null) {
-                Text(
-                    "Try again",
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onRetry)
-                        .padding(vertical = 4.dp),
-                    color = LimeAccent,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-            }
-        }
-    }
-}
-
-private fun predictionText(uiState: HomeUiState): String {
-    return when {
-        uiState.errorMessage != null -> uiState.errorMessage
-        uiState.isLoading -> "Calculating your budget..."
-        uiState.isOnTrack -> "At your usual pace, you'll still have ${uiState.projectedEndBalance} left when your allowance arrives on ${uiState.nextAllowance}."
-        else -> "At your usual pace, you'll be ${uiState.projectedEndBalance} short before your allowance on ${uiState.nextAllowance}. Try spending a little less each day."
-    }
-}
-
-@Composable
-private fun CanIBuyCard(
-    uiState: HomeUiState,
-    onPriceChange: (String) -> Unit,
-    onCheckPrice: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeader("Ask Here!")
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(CardWhite)
-                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = uiState.priceInput,
                     onValueChange = onPriceChange,
                     modifier = Modifier
                         .weight(1f)
-                        .clip(CircleShape)
-                        .background(BackgroundAlabaster)
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    textStyle = TextStyle(color = TextPrimary, fontFamily = UrbanistFontFamily, fontSize = 15.sp),
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CardWhite)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    textStyle = TextStyle(color = TextNeutral, fontFamily = UrbanistFontFamily, fontSize = 15.sp),
+                    cursorBrush = SolidColor(EmeraldPrimary),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { onCheckPrice() }),
                     decorationBox = { field ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${uiState.currencySymbol} ", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
+                            Text("${uiState.currencySymbol} ", color = TextNeutralMuted, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
                             Box {
                                 if (uiState.priceInput.isEmpty()) {
-                                    Text("Item price", color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
+                                    Text("Check Here...", color = TextNeutralMuted, fontFamily = UrbanistFontFamily, fontSize = 15.sp)
                                 }
                                 field()
                             }
@@ -336,28 +275,53 @@ private fun CanIBuyCard(
                     }
                 )
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    if (uiState.isChecking) "..." else "Check",
+                Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(EmeraldPrimary)
-                        .clickable(enabled = !uiState.isChecking, onClick = onCheckPrice)
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                    color = Color.White,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
+                        .fillMaxHeight()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(LimeAccent)
+                        .clickable(enabled = !uiState.isChecking, onClick = onCheckPrice),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (uiState.isChecking) {
+                        CircularProgressIndicator(color = EmeraldDark, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    } else {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Check", tint = EmeraldDark, modifier = Modifier.size(24.dp))
+                    }
+                }
             }
             uiState.canIBuy?.let { result ->
                 val color = when (result.verdict) {
-                    "SAFE" -> GreenSuccess
-                    "CAREFUL" -> YellowWarning
-                    else -> RedExpense
+                    "SAFE" -> LimeAccent
+                    "CAREFUL" -> YellowOnDark
+                    else -> RedSoftBg
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(result.title, color = color, fontFamily = UrbanistFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(result.message, color = TextSecondary, fontFamily = UrbanistFontFamily, fontSize = 15.sp, lineHeight = 22.sp)
+                    Text(result.title, color = color, fontFamily = QuicksandFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(result.message, color = Color.White.copy(alpha = 0.75f), fontFamily = QuicksandFontFamily, fontSize = 15.sp, lineHeight = 22.sp)
+                }
+            }
+            uiState.errorMessage?.let { error ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        error,
+                        color = Color.White.copy(alpha = 0.75f),
+                        fontFamily = QuicksandFontFamily,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "Try again",
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClick = onRetry)
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = LimeAccent,
+                        fontFamily = QuicksandFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp
+                    )
                 }
             }
         }
@@ -365,32 +329,84 @@ private fun CanIBuyCard(
 }
 
 @Composable
+private fun HomeSection(title: String, onViewAll: () -> Unit, emptyText: String?, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                modifier = Modifier.weight(1f),
+                color = TextNeutral,
+                fontFamily = QuicksandFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp
+            )
+            Text(
+                "View All",
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(onClick = onViewAll)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                color = TextNeutralMuted,
+                fontFamily = QuicksandFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 13.sp
+            )
+        }
+        if (emptyText != null) {
+            EmptyText(emptyText)
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CardWhite)
+            ) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeRow(title: String, subtitle: String, amount: String, amountColor: Color = TextNeutral, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = TextNeutral, fontFamily = QuicksandFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(subtitle, color = TextNeutralMuted, fontFamily = QuicksandFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        }
+        Text(
+            amount,
+            color = amountColor,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            modifier = Modifier.padding(start = 12.dp)
+        )
+    }
+}
+
+@Composable
+private fun HomeDivider() {
+    HorizontalDivider(color = DividerNeutral, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
 private fun EmptyText(text: String) {
     Text(
         text,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 24.dp),
-        color = TextSecondary,
-        fontFamily = UrbanistFontFamily,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        color = TextNeutralMuted,
+        fontFamily = QuicksandFontFamily,
+        fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         textAlign = TextAlign.Center
     )
-}
-
-private fun transactionIcon(transaction: Transaction): ImageVector = when {
-    transaction.isIncome -> Icons.Outlined.Payments
-    transaction.category == "Food" -> Icons.Outlined.Restaurant
-    transaction.category == "Transport" -> Icons.Outlined.DirectionsBus
-    transaction.category == "Shopping" -> Icons.Outlined.ShoppingBag
-    else -> Icons.AutoMirrored.Outlined.ReceiptLong
-}
-
-private fun paymentIcon(payment: UpcomingPayment): ImageVector = when (payment.iconName) {
-    "home" -> Icons.Outlined.Home
-    "wifi" -> Icons.Outlined.Wifi
-    "school" -> Icons.Outlined.School
-    else -> Icons.Outlined.MusicNote
 }
 
 @Preview(showBackground = true, showSystemUi = true)

@@ -14,9 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.YearMonth
 
 data class ActivityUiState(
     val selectedFilter: String = "All",
+    val month: YearMonth = YearMonth.now(),
     val transactions: List<Transaction> = emptyList(),
     val totalIncome: String = "-",
     val totalExpense: String = "-",
@@ -37,6 +39,8 @@ data class ActivityUiState(
 
 class ActivityViewModel : ViewModel() {
     private val filter = MutableStateFlow("All")
+    private val month = MutableStateFlow(YearMonth.now())
+    private val selection = combine(filter, month) { selected, shownMonth -> selected to shownMonth }
     private val editing = MutableStateFlow<Transaction?>(null)
     private val deleting = MutableStateFlow<Transaction?>(null)
     private val dialogs = combine(editing, deleting) { toEdit, toDelete -> toEdit to toDelete }
@@ -45,13 +49,14 @@ class ActivityViewModel : ViewModel() {
 
     val uiState: StateFlow<ActivityUiState> = combine(
         transactions,
-        TransactionRepository.cashflow,
-        filter,
+        TransactionRepository.monthSummary,
+        selection,
         dialogs,
         actionError
-    ) { (list, currency), cashflow, selected, (toEdit, toDelete), error ->
+    ) { (list, currency), cashflow, (selected, shownMonth), (toEdit, toDelete), error ->
         ActivityUiState(
             selectedFilter = selected,
+            month = shownMonth,
             transactions = list.data.orEmpty().map { it.toUi(currency) },
             totalIncome = cashflow.data?.let { Formatters.money(it.income, currency) } ?: "-",
             totalExpense = cashflow.data?.let { Formatters.money(it.expense, currency) } ?: "-",
@@ -64,8 +69,14 @@ class ActivityViewModel : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivityUiState(isLoading = true))
 
     fun refresh() {
-        viewModelScope.launch { TransactionRepository.refreshTransactions() }
-        viewModelScope.launch { TransactionRepository.refreshCashflow() }
+        viewModelScope.launch { TransactionRepository.refreshTransactions(month.value) }
+        viewModelScope.launch { TransactionRepository.refreshMonthSummary(month.value) }
+    }
+
+    fun onMonthChange(value: YearMonth) {
+        if (value.isAfter(YearMonth.now()) || value == month.value) return
+        month.value = value
+        refresh()
     }
 
     fun onFilterChange(value: String) {

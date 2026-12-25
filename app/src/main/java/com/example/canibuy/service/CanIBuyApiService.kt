@@ -28,11 +28,17 @@ interface CanIBuyApiService {
     suspend fun listTransactions(
         @Query("type") type: String? = null,
         @Query("limit") limit: Int = 50,
-        @Query("offset") offset: Int = 0
+        @Query("offset") offset: Int = 0,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null
     ): TransactionListDto
 
     @GET("transactions/summary")
-    suspend fun cashflowSummary(@Query("recent") recent: Int = 5): CashflowSummaryDto
+    suspend fun cashflowSummary(
+        @Query("recent") recent: Int = 5,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null
+    ): CashflowSummaryDto
 
     @POST("transactions")
     suspend fun createTransaction(@Body body: NewTransactionDto): TransactionDto
